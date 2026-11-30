@@ -24,7 +24,7 @@ const plural = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno
 const corto = (s: string, max = 18) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
 
 // Explorar (subpanel de "Buscar equipos", igual que en la app): todos los equipos publicados en
-// Medellín, para mirar sin armar un pedido. Se filtran por tipo o por texto y se ven en lista o,
+// Colombia, para mirar sin armar un pedido. Se filtran por tipo o por texto y se ven en lista o,
 // si la persona lo pide, en el mapa (cada compañía con lo que tiene). Si ya eligió fechas en
 // Buscar equipos, dice qué está libre.
 export function ExplorarEquipos({ catalogo, categorias }: { catalogo: Catalogo; categorias: Categoria[] }) {
@@ -194,7 +194,7 @@ export function ExplorarEquipos({ catalogo, categorias }: { catalogo: Catalogo; 
     return (
       <div className="stage">
         <Mapa
-          etiqueta="Mapa de Medellín con las compañías y sus equipos publicados"
+          etiqueta="Mapa con las compañías y sus equipos publicados"
           className="mapa-full"
           marcadores={marcadores}
           onMarcador={(id) => id !== "lugar" && setSel(id)}
@@ -240,7 +240,7 @@ export function ExplorarEquipos({ catalogo, categorias }: { catalogo: Catalogo; 
       <div className="explorar-hd">
         <div className="explorar-titulo">
           <h1 className="title-lg">Explorar equipos</h1>
-          <p className="muted">Todo lo que las compañías tienen publicado en Medellín, sin armar un pedido.</p>
+          <p className="muted">Todo lo que las compañías tienen publicado en ENRENTA, sin armar un pedido.</p>
         </div>
         {buscador}
       </div>

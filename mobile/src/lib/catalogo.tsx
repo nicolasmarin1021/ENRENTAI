@@ -71,7 +71,7 @@ export type CompaniaPublica = Transporte & {
   resenas: ResumenResenas | null;
 };
 
-export type LugarPublico = { id: string; nombre: string; direccion: string | null; lat: number; lng: number };
+export type LugarPublico = { id: string; nombre: string; direccion: string | null; ciudad: string | null; lat: number; lng: number };
 
 export type Catalogo = { companias: CompaniaPublica[]; lugares: LugarPublico[]; categorias: Categoria[] };
 
@@ -92,7 +92,7 @@ async function leerCatalogo(): Promise<Catalogo> {
       .not("lat", "is", null)
       .not("lng", "is", null)
       .eq("equipos.activo", true),
-    supabase.from("lugares").select("id, nombre, direccion, lat, lng").eq("publico", true).order("nombre"),
+    supabase.from("lugares").select("id, nombre, direccion, ciudad, lat, lng").eq("publico", true).order("nombre"),
     supabase.from("resumen_resenas").select("compania_id, promedio, total"),
     supabase.from("categorias").select("id, nombre").order("orden"),
   ]);

@@ -7,7 +7,7 @@ import s from "./como.module.css";
 
 export const metadata: Metadata = {
   title: "Cómo funciona la BETA",
-  description: "ENRENTA BETA conecta a quien necesita equipos para espectáculos con las compañías que los rentan en Medellín.",
+  description: "ENRENTA BETA conecta a quien necesita equipos para espectáculos con las compañías que los rentan en Colombia.",
 };
 
 const CLIENTE = [
@@ -57,7 +57,7 @@ export default function ComoFunciona() {
           <Show />
         </h1>
         <p className="lead">
-          Conectamos a quien necesita equipos para un show con las compañías que los rentan en Medellín.
+          Conectamos a quien necesita equipos para un show con las compañías que los rentan en Colombia.
         </p>
         <ul className={s.claves} aria-label="Lo esencial de la BETA">
           <li>

@@ -6,6 +6,7 @@ import { useState, type ReactNode } from "react";
 import { IconoCategoria } from "@/components/iconos";
 import type { Catalogo, CompaniaPublica, EquipoPublico } from "@/lib/catalogo-publico";
 import { calcularCobro } from "@/lib/cobro";
+import { ubicarCiudad } from "@/lib/colombia";
 import { useOcupadas } from "@/lib/disponibilidad";
 import { textoKm } from "@/lib/geo";
 import { pesos } from "@/lib/medellin";
@@ -13,6 +14,8 @@ import {
   aISO,
   conCantidad,
   diasDeRenta,
+  direccionCompleta,
+  nombreConCiudad,
   usePedido,
   type GuardarPedido,
   type ItemRider,
@@ -23,7 +26,7 @@ import { textoResumen } from "@/lib/resenas";
 import { createClient } from "@/lib/supabase/client";
 import { enlaceWhatsApp, mensajeSolicitud, prepararPestana } from "@/lib/whatsapp";
 import { BotonPDF } from "../boton-pdf";
-import { HORAS } from "./pasos";
+import { HORAS, lugaresDe } from "./pasos";
 import { FichaEquipo, type Rider } from "./vista-mapa";
 
 type Linea = { i: ItemRider; e: EquipoPublico };
@@ -54,6 +57,9 @@ export function RiderVista({
   const dias = diasDeRenta(pedido.entrega, pedido.recogida);
   const lugar = pedido.lugar;
   const listo = lugar !== null && dias > 0;
+  // Para cambiar de lugar aquí mismo: los lugares conocidos de la ciudad del show.
+  const ciudadShow = lugar ? ubicarCiudad(lugar.ciudad, lugar.departamento, lugar) : null;
+  const lugaresDeLaCiudad = ciudadShow ? lugaresDe(catalogo.lugares, ciudadShow) : [];
 
   const todos = catalogo.companias.flatMap((c) => c.equipos);
   const equipo = (id: string) => todos.find((e) => e.id === id);
@@ -104,7 +110,7 @@ export function RiderVista({
       p_recogida: aISO(pedido.recogida),
       p_modalidad: g.modalidad,
       p_lugar_nombre: lugar!.nombre,
-      p_lugar_direccion: lugar!.direccion ?? null,
+      p_lugar_direccion: direccionCompleta(lugar!),
       p_lat: lugar!.lat,
       p_lng: lugar!.lng,
       p_con_tecnico: g.op.tecnico,
@@ -132,7 +138,7 @@ export function RiderVista({
         codigo: d.codigo,
         entrega: aISO(pedido.entrega),
         recogida: aISO(pedido.recogida),
-        lugar: lugar!.nombre,
+        lugar: nombreConCiudad(lugar!),
         modalidad: g.modalidad,
         tecnico: g.cobro.tecnico > 0 ? g.c.tecnico_nombre ?? "técnico" : null,
         items: g.lineas.map(({ i, e }) => ({ nombre: e.nombre, cantidad: i.cantidad })),
@@ -221,14 +227,19 @@ export function RiderVista({
                   const v = e.target.value;
                   if (v === "otro") return router.push("/explorar?paso=3");
                   const l = catalogo.lugares.find((x) => x.id === v);
-                  if (l) guardar((p) => ({ ...p, lugar: { id: l.id, nombre: l.nombre, direccion: l.direccion ?? undefined, lat: l.lat, lng: l.lng } }));
+                  // Un lugar conocido de la misma ciudad: se queda con la ciudad y el departamento.
+                  if (l)
+                    guardar((p) => ({
+                      ...p,
+                      lugar: { id: l.id, nombre: l.nombre, direccion: l.direccion ?? undefined, ciudad: lugar!.ciudad, departamento: lugar!.departamento, lat: l.lat, lng: l.lng },
+                    }));
                 }}
               >
                 {!lugar!.id && <option value="propio">{lugar!.nombre}</option>}
-                {catalogo.lugares.map((l) => (
+                {lugaresDeLaCiudad.map((l) => (
                   <option key={l.id} value={l.id}>{l.nombre}</option>
                 ))}
-                <option value="otro">+ Otro lugar (escribir dirección)</option>
+                <option value="otro">+ Otro lugar u otra ciudad</option>
               </select>
             </div>
             <fieldset className="field">
@@ -322,7 +333,7 @@ export function RiderVista({
                           compania: { nombre: g.c.nombre, zona: g.c.zona, direccionBodega: g.c.direccion_bodega, horario: g.c.horario_bodega },
                           evento: {
                             lugar: lugar!.nombre,
-                            direccion: lugar!.direccion ?? null,
+                            direccion: direccionCompleta(lugar!),
                             entrega: aISO(pedido.entrega),
                             recogida: aISO(pedido.recogida),
                             dias,

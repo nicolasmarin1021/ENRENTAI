@@ -3,13 +3,15 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions
 import { adivinarCategoria, coincide, equiposPara, norm } from "@/lib/busqueda";
 import { NOMBRE_CORTO, type Categoria, type EquipoPublico, type LugarPublico } from "@/lib/catalogo";
 import { diasDeRenta, etiquetaDia, leerLocal, pesos, plural, textoFecha, ymdLocal } from "@/lib/formato";
-import { MEDELLIN, type Punto } from "@/lib/geo";
+import { ubicarCiudad, CIUDAD_INICIAL, type Ciudad } from "@/lib/colombia";
+import { distanciaKm, type Punto } from "@/lib/geo";
 import { nuevoId, type LugarPedido, type Necesidad } from "@/lib/pedido";
 import { usePedido } from "@/lib/pedido";
 import { Aviso, Boton, Campo, Cantidad, Chip, Pantalla, Segmentos, Tarjeta, Texto } from "@/ui/base";
 import { Icono, IconoCategoria } from "@/ui/iconos";
 import { Mapa } from "@/ui/mapa";
 import { color, fuente, radio } from "@/tema";
+import { ElegirCiudad } from "./elegir-ciudad";
 
 // Pedido guiado de Buscar equipos, en tres pasos (igual que la web): qué, cuándo y dónde.
 // Cada paso tiene arriba, fija, la barra Atrás / Continuar con el progreso.
@@ -217,7 +219,7 @@ export function PasoQue({
             const lista = exactos.length ? exactos : alternativas;
             const comps = new Set(lista.map((e) => e.compania_id)).size;
             const estado = !lista.length
-              ? "Aún no hay de este tipo en Medellín"
+              ? "Aún no hay de este tipo en ENRENTA"
               : exactos.length || !n.texto
                 ? `En ${plural(comps, "compañía", "compañías")}`
                 : `≈ Equivalentes en ${plural(comps, "compañía", "compañías")}`;
@@ -411,6 +413,13 @@ function nombreCorto(n: string) {
   return base.length > 20 ? `${base.slice(0, 18).trim()}…` : base;
 }
 
+// Los lugares conocidos de esa ciudad (por nombre, y cerca de su centro: hay municipios que se llaman igual).
+function lugaresDe(lugares: LugarPublico[], c: Ciudad) {
+  return lugares.filter((l) =>
+    l.ciudad ? ubicarCiudad(l.ciudad, null, l)?.ciudad === c.ciudad && distanciaKm(l, c) < 60 : distanciaKm(l, c) < 20,
+  );
+}
+
 export function PasoDonde({
   lugares,
   onSiguiente,
@@ -421,27 +430,44 @@ export function PasoDonde({
 }: Marco & { lugares: LugarPublico[]; onSiguiente: () => void; onAtras: () => void }) {
   const { pedido, guardar } = usePedido();
   const propio = pedido.lugar && !pedido.lugar.id ? pedido.lugar : null;
-  const [modo, setModo] = useState<"lista" | "otro">(propio || !lugares.length ? "otro" : "lista");
+  // La ciudad del show: la que ya se había elegido (o la del lugar guardado); si no, Medellín.
+  const [ciudad, setCiudad] = useState<Ciudad>(
+    () => ubicarCiudad(pedido.lugar?.ciudad, pedido.lugar?.departamento, pedido.lugar) ?? CIUDAD_INICIAL,
+  );
+  const conocidos = useMemo(() => lugaresDe(lugares, ciudad), [lugares, ciudad]);
+  const [modo, setModo] = useState<"lista" | "otro">(propio || !conocidos.length ? "otro" : "lista");
+  const modoVisto = conocidos.length ? modo : "otro"; // en una ciudad sin lugares conocidos, solo "Otro lugar"
   const [nombre, setNombre] = useState(propio?.nombre ?? "");
   const [direccion, setDireccion] = useState(propio?.direccion ?? "");
   const [pin, setPin] = useState<Punto | null>(propio ? { lat: propio.lat, lng: propio.lng } : null);
   const [error, setError] = useState("");
+  const enLaCiudad = { ciudad: ciudad.ciudad, departamento: ciudad.departamento };
+
+  function cambiarCiudad(c: Ciudad) {
+    setCiudad(c);
+    setError("");
+    // Un pin que quedó en otra ciudad ya no sirve: el mapa vuela a la nueva para ponerlo ahí.
+    if (pin && distanciaKm(pin, c) > 25) setPin(null);
+  }
 
   function elegir(l: LugarPublico) {
     setError("");
-    guardar((p) => ({ ...p, lugar: { id: l.id, nombre: l.nombre, direccion: l.direccion ?? undefined, lat: l.lat, lng: l.lng } }));
+    guardar((p) => ({
+      ...p,
+      lugar: { id: l.id, nombre: l.nombre, direccion: l.direccion ?? undefined, ...enLaCiudad, lat: l.lat, lng: l.lng },
+    }));
   }
 
   function continuar() {
-    if (modo === "lista") {
-      if (!pedido.lugar?.id) return setError("Elige el lugar del show.");
+    if (modoVisto === "lista") {
+      if (!pedido.lugar?.id || !conocidos.some((l) => l.id === pedido.lugar?.id)) return setError("Elige el lugar del show.");
       guardar((p) => ({ ...p, listo: true }));
       return onSiguiente();
     }
     if (nombre.trim().length < 2) return setError("Escribe el nombre del lugar.");
     if (direccion.trim().length < 5) return setError("Escribe la dirección exacta del lugar.");
     if (!pin) return setError("Toca el mapa donde queda la entrada del lugar.");
-    const lugar: LugarPedido = { nombre: nombre.trim(), direccion: direccion.trim(), lat: pin.lat, lng: pin.lng };
+    const lugar: LugarPedido = { nombre: nombre.trim(), direccion: direccion.trim(), ...enLaCiudad, lat: pin.lat, lng: pin.lng };
     guardar((p) => ({ ...p, lugar, listo: true }));
     onSiguiente();
   }
@@ -460,17 +486,18 @@ export function PasoDonde({
       <View style={{ gap: 8 }}>
         <Texto style={estilos.tituloPaso}>¿Dónde necesitas la renta?</Texto>
         <Texto v="fino" style={estilos.subPaso}>
-          Con el lugar calculamos la distancia a cada bodega y el costo de entrega.
+          Elige la ciudad y el lugar: con eso calculamos la distancia a cada bodega y el costo de entrega.
         </Texto>
       </View>
       {error ? <Aviso tono="mal" texto={error} /> : null}
-      {lugares.length > 0 ? (
+      <ElegirCiudad valor={ciudad} onCambio={cambiarCiudad} />
+      {conocidos.length > 0 ? (
         <Segmentos
           opciones={[
             { id: "lista", texto: "Un lugar conocido" },
             { id: "otro", texto: "Otro lugar" },
           ]}
-          valor={modo}
+          valor={modoVisto}
           onCambio={(m) => {
             setModo(m);
             setError("");
@@ -478,15 +505,16 @@ export function PasoDonde({
         />
       ) : null}
 
-      {modo === "lista" ? (
+      {modoVisto === "lista" ? (
         <View style={{ gap: 8 }} accessibilityRole="radiogroup">
           {/* Los lugares en el mapa: tocar uno lo elige; elegirlo en la lista lleva el mapa hasta él. */}
           <Mapa
-            centro={MEDELLIN}
+            key={`${ciudad.departamento}/${ciudad.ciudad}`} // otra ciudad: el mapa se abre de nuevo encuadrando sus lugares
+            centro={ciudad}
             delta={0.16}
             ajustar
             margen={{ top: 50, right: 60, bottom: 50, left: 60 }}
-            marcadores={lugares.map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, texto: nombreCorto(l.nombre), forma: "punto" as const }))}
+            marcadores={conocidos.map((l) => ({ id: l.id, lat: l.lat, lng: l.lng, texto: nombreCorto(l.nombre), forma: "punto" as const }))}
             activo={pedido.lugar?.id ?? null}
             onMarcador={(id) => {
               const l = lugares.find((x) => x.id === id);
@@ -504,7 +532,7 @@ export function PasoDonde({
               Toca un lugar en el mapa o en la lista.
             </Texto>
           )}
-          {lugares.map((l) => {
+          {conocidos.map((l) => {
             const activo = pedido.lugar?.id === l.id;
             return (
               <Pressable
@@ -529,16 +557,24 @@ export function PasoDonde({
           <Campo etiqueta="Dirección exacta" placeholder="Ej.: Cra. 43A # 1-50, El Poblado" value={direccion} onChangeText={setDireccion} />
           <Texto v="fino">Toca el mapa (o arrastra el pin) hasta la entrada del lugar.</Texto>
           <Mapa
-            centro={pin ?? MEDELLIN}
+            centro={pin ?? ciudad}
             delta={pin ? 0.04 : 0.18}
             pin={pin}
             onPin={(p) => {
               setPin(p);
               setError("");
             }}
+            // Sin pin, el mapa muestra la ciudad elegida (y vuela a otra si se cambia).
+            foco={pin ? null : { lat: ciudad.lat, lng: ciudad.lng, zoom: 11 }}
             style={{ height: 260 }}
           />
-          {!pin ? <Boton titulo="Poner el pin en el centro de Medellín" tipo="enlace" onPress={() => setPin(MEDELLIN)} /> : null}
+          {!pin ? (
+            <Boton
+              titulo={`Poner el pin en el centro de ${ciudad.ciudad}`}
+              tipo="enlace"
+              onPress={() => setPin({ lat: ciudad.lat, lng: ciudad.lng })}
+            />
+          ) : null}
         </Tarjeta>
       )}
 

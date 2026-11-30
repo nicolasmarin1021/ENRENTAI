@@ -111,7 +111,7 @@ export function Bienvenida({ onElegir }: { onElegir: (m: Modo) => void }) {
           <Text style={[estilos.titulo, width < 360 && { fontSize: 30, lineHeight: 35 }]}>
             ¿Qué te trae a <Text style={{ color: color.acento }}>ENRENTA</Text> <EtiquetaShow tam={width < 360 ? 30 : 34} />?
           </Text>
-          <Texto style={estilos.lead}>Renta y ofrece equipos para espectáculos en Medellín.</Texto>
+          <Texto style={estilos.lead}>Renta y ofrece equipos para espectáculos en Colombia.</Texto>
         </Animated.View>
 
         <Animated.View style={aparece(1)}>
@@ -176,7 +176,7 @@ export function Bienvenida({ onElegir }: { onElegir: (m: Modo) => void }) {
         </View>
 
         <Texto v="fino" style={{ textAlign: "center" }}>
-          ENRENTA BETA · Medellín, Colombia
+          ENRENTA BETA · Colombia
         </Texto>
       </ScrollView>
     </View>

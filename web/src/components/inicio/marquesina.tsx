@@ -117,7 +117,7 @@ export function Marquesina() {
       <div className={`wrap ${s.franjaCab}`}>
         <span>
           <i className={s.vivo} />
-          Equipos para shows · <b>Medellín</b>
+          Equipos para shows · <b>Colombia</b>
         </span>
         <span className={s.pista}>Pasa el ratón: la luz te sigue</span>
       </div>

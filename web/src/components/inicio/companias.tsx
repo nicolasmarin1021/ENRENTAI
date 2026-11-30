@@ -21,7 +21,7 @@ export function Companias() {
       <header className={`${s.cabeza} ${s.revela}`}>
         <span className={s.ceja}>Si tienes equipos</span>
         <h2 id="inicio-companias" className={s.h2}>
-          Tu bodega, abierta a <span className="hl">toda Medellín</span>
+          Tu bodega, abierta a <span className="hl">toda Colombia</span>
         </h2>
         <p>Publica tu inventario una vez. ENRENTA se lo muestra a quien lo busca en las fechas que tienes libres.</p>
       </header>

@@ -119,7 +119,7 @@ export default function Cuenta() {
 
       <View style={{ alignItems: "center", gap: 6, paddingTop: 8 }}>
         <Logo alto={18} />
-        <Texto v="fino">BETA · Medellín, Colombia · gratis durante la BETA</Texto>
+        <Texto v="fino">BETA · Colombia · gratis durante la BETA</Texto>
       </View>
     </Pantalla>
   );

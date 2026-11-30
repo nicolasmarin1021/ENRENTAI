@@ -17,6 +17,7 @@ export function Mapa({
   lugar,
   pin,
   onPin,
+  encuadre,
   margen = { top: 40, right: 40, bottom: 40, left: 40 },
   style,
   ref,
@@ -25,7 +26,7 @@ export function Mapa({
   useImperativeHandle(ref, () => ({ encuadrar: () => {} }));
 
   // Límites: todos los puntos (o el centro) con un poco de aire.
-  const todos = [...marcadores, ...(lugar ? [lugar] : []), ...(pin ? [pin] : [])];
+  const todos = [...(encuadre?.length ? encuadre : marcadores), ...(lugar ? [lugar] : []), ...(pin ? [pin] : [])];
   const lats = todos.length ? todos.map((p) => p.lat) : [centro.lat - delta / 2, centro.lat + delta / 2];
   const lngs = todos.length ? todos.map((p) => p.lng) : [centro.lng - delta / 2, centro.lng + delta / 2];
   const extra = 0.01;

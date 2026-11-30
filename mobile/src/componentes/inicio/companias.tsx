@@ -175,7 +175,7 @@ export function Companias() {
       <View style={{ gap: 8 }}>
         <Text style={e.ceja}>SI TIENES EQUIPOS</Text>
         <Text style={e.h2}>
-          Tu bodega, abierta a <Text style={{ color: color.acento }}>toda Medellín</Text>
+          Tu bodega, abierta a <Text style={{ color: color.acento }}>toda Colombia</Text>
         </Text>
         <Texto v="fino" style={{ fontSize: 15, lineHeight: 21 }}>
           Publica tu inventario una vez. ENRENTA se lo muestra a quien lo busca en las fechas que tienes libres.

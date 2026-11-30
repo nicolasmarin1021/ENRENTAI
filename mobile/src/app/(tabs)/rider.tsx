@@ -6,7 +6,7 @@ import { useCatalogo, type CompaniaPublica, type EquipoPublico } from "@/lib/cat
 import { compartirCotizacion, type DatosCotizacion } from "@/lib/cotizacion";
 import { aISO, diasDeRenta, pesos, plural, textoFecha } from "@/lib/formato";
 import { cotizar, textoKm } from "@/lib/geo";
-import { usePedido, type ItemRider } from "@/lib/pedido";
+import { direccionCompleta, nombreConCiudad, usePedido, type ItemRider } from "@/lib/pedido";
 import { useSesion } from "@/lib/sesion";
 import { mensajeError, supabase } from "@/lib/supabase";
 import { abrirWhatsApp, mensajeSolicitud } from "@/lib/whatsapp";
@@ -71,7 +71,7 @@ export default function Rider() {
     compania: { nombre: g.c.nombre, zona: g.c.zona, direccionBodega: g.c.direccion_bodega, horario: g.c.horario_bodega },
     evento: {
       lugar: lugar!.nombre,
-      direccion: lugar!.direccion ?? null,
+      direccion: direccionCompleta(lugar!),
       entrega: aISO(pedido.entrega),
       recogida: aISO(pedido.recogida),
       dias,
@@ -99,7 +99,7 @@ export default function Rider() {
       p_recogida: aISO(pedido.recogida),
       p_modalidad: g.modalidad,
       p_lugar_nombre: lugar!.nombre,
-      p_lugar_direccion: lugar!.direccion ?? null,
+      p_lugar_direccion: direccionCompleta(lugar!),
       p_lat: lugar!.lat,
       p_lng: lugar!.lng,
       p_con_tecnico: g.op.tecnico,
@@ -118,7 +118,7 @@ export default function Rider() {
       codigo: d.codigo,
       entrega: aISO(pedido.entrega),
       recogida: aISO(pedido.recogida),
-      lugar: lugar!.nombre,
+      lugar: nombreConCiudad(lugar!),
       modalidad: g.modalidad,
       tecnico: g.cobro.tecnico > 0 ? (g.c.tecnico_nombre ?? "técnico") : null,
       items: g.lineas.map(({ i, e }) => ({ nombre: e.nombre, cantidad: i.cantidad })),

@@ -72,7 +72,7 @@ export default function ComoFunciona() {
           Cómo funciona <Text style={{ color: color.acento }}>ENRENTA</Text> <EtiquetaShow tam={32} />
         </Text>
         <Texto style={{ fontSize: 16.5, lineHeight: 24 }} tono={color.suave}>
-          Conectamos a quien necesita equipos para un show con las compañías que los rentan en Medellín.
+          Conectamos a quien necesita equipos para un show con las compañías que los rentan en Colombia.
         </Texto>
         <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
           <View style={e.clave}>

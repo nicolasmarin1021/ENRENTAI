@@ -2,7 +2,9 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { KeyboardAvoidingView, Platform, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ElegirCiudad } from "@/componentes/elegir-ciudad";
 import { CamposEntrega, entregaAGuardar, validarEntrega, type DatosEntrega } from "@/componentes/entrega";
+import { CIUDAD_INICIAL, type Ciudad } from "@/lib/colombia";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
 import { normalizarWhatsApp, whatsappValido } from "@/lib/whatsapp";
@@ -24,6 +26,8 @@ export default function Registro() {
     zona: "",
     horario: "",
   });
+  const [ciudad, setCiudad] = useState<Ciudad>(CIUDAD_INICIAL);
+  const medellin = ciudad.ciudad === "Medellín" && ciudad.departamento === "Antioquia";
   const [entrega, setEntrega] = useState<DatosEntrega>({ cobertura: "30", modo: "variable", fijo: "", base: "", km: "", tecnico: "", tarifaTecnico: "" });
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -35,7 +39,7 @@ export default function Registro() {
     if (!whatsappValido(normalizarWhatsApp(f.whatsapp))) return "Escribe el WhatsApp de la compañía (un celular de 10 dígitos, p. ej. 300 123 4567).";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo.trim())) return "Escribe un correo válido para la compañía.";
     if (f.direccion.trim().length < 6) return "Escribe la dirección exacta de la bodega.";
-    if (!f.zona) return "Elige la zona donde está la bodega.";
+    if (medellin && !f.zona) return "Elige el sector de Medellín donde está la bodega.";
     return validarEntrega(entrega);
   }
 
@@ -45,18 +49,21 @@ export default function Registro() {
     if (problema) return setError(problema);
     setOcupado(true);
     setError("");
-    const z = ZONAS.find((x) => x.id === f.zona)!;
+    // En Medellín, el centro del sector; en otra ciudad, el centro del municipio. El punto exacto
+    // se ajusta después en Generalidades.
+    const z = medellin ? ZONAS.find((x) => x.id === f.zona) : undefined;
+    const punto = z ?? ciudad;
     const { data: c, error: e1 } = await supabase
       .from("companias")
       .insert({
         duenio: usuario.id,
         nombre: f.nombre.trim(),
-        ciudad: z.municipio,
-        zona: z.nombre,
+        ciudad: ciudad.ciudad,
+        zona: z?.nombre ?? ciudad.ciudad,
         direccion_bodega: f.direccion.trim(),
         horario_bodega: f.horario.trim() || null,
-        lat: z.lat,
-        lng: z.lng,
+        lat: punto.lat,
+        lng: punto.lng,
         deposito_pct: 30, // se guarda para el modelo completo; la BETA no muestra depósito
         ...entregaAGuardar(entrega),
       })
@@ -105,14 +112,25 @@ export default function Registro() {
         <Tarjeta>
           <Texto v="subtitulo">Bodega</Texto>
           <Campo etiqueta="Dirección exacta" placeholder="Cra. 43A # 1-50" value={f.direccion} onChangeText={set("direccion")} />
-          <Texto peso={500} style={{ fontSize: 14 }}>
-            Zona
-          </Texto>
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-            {ZONAS.map((z) => (
-              <Chip key={z.id} texto={z.nombre} activo={f.zona === z.id} onPress={() => setF((p) => ({ ...p, zona: z.id }))} />
-            ))}
-          </View>
+          <ElegirCiudad
+            valor={ciudad}
+            onCambio={(c) => {
+              setCiudad(c);
+              setF((p) => ({ ...p, zona: "" }));
+            }}
+          />
+          {medellin ? (
+            <>
+              <Texto peso={500} style={{ fontSize: 14 }}>
+                Sector
+              </Texto>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                {ZONAS.map((z) => (
+                  <Chip key={z.id} texto={z.nombre} activo={f.zona === z.id} onPress={() => setF((p) => ({ ...p, zona: z.id }))} />
+                ))}
+              </View>
+            </>
+          ) : null}
           <Campo etiqueta="Horario (opcional)" placeholder="Lun a sáb, 8 a. m. – 6 p. m." value={f.horario} onChangeText={set("horario")} />
         </Tarjeta>
         <Tarjeta>

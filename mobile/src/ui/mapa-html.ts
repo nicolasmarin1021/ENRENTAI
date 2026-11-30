@@ -2,7 +2,7 @@
 // claves), que mapa.tsx muestra dentro de una vista web. Habla con la app por mensajes:
 //  - la app le manda { t: "estado" | "encuadrar" | "volar" } con window.enrenta.recibir(...)
 //  - la página avisa { t: "listo" | "marcador" | "fondo" | "pin" } con ReactNativeWebView.postMessage.
-// __INICIO__ se reemplaza por { lat, lng, zoom }.
+// __INICIO__ se reemplaza por { lat, lng, zoom, limites } (limites: toda Colombia).
 
 export const HTML_MAPA = `<!DOCTYPE html>
 <html><head>
@@ -39,6 +39,7 @@ export const HTML_MAPA = `<!DOCTYPE html>
     style: "https://tiles.openfreemap.org/styles/positron",
     center: [inicio.lng, inicio.lat],
     zoom: inicio.zoom,
+    maxBounds: inicio.limites,
     attributionControl: { compact: true },
     dragRotate: false,
     pitchWithRotate: false,
@@ -46,7 +47,7 @@ export const HTML_MAPA = `<!DOCTYPE html>
   });
   mapa.touchZoomRotate.disableRotation();
 
-  var estado = { marcadores: [], activo: null, lugar: null, pin: null, editable: false, margen: { top: 40, right: 40, bottom: 40, left: 40 } };
+  var estado = { marcadores: [], activo: null, lugar: null, pin: null, editable: false, margen: { top: 40, right: 40, bottom: 40, left: 40 }, encuadre: null };
   var puestos = [];
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   var elemento = function (html) { var d = document.createElement("div"); d.innerHTML = html; return d.firstChild; };
@@ -85,7 +86,9 @@ export const HTML_MAPA = `<!DOCTYPE html>
   }
 
   function puntos() {
-    var ps = (estado.marcadores || []).map(function (m) { return [m.lng, m.lat]; });
+    // Si la app dice en qué puntos encuadrar (las compañías cerca del show), solo esos.
+    var base = estado.encuadre && estado.encuadre.length ? estado.encuadre : (estado.marcadores || []);
+    var ps = base.map(function (m) { return [m.lng, m.lat]; });
     if (estado.lugar) ps.push([estado.lugar.lng, estado.lugar.lat]);
     return ps;
   }
@@ -118,7 +121,11 @@ export const HTML_MAPA = `<!DOCTYPE html>
     recibir: function (m) {
       if (m.t === "estado") { estado = m; dibujar(); }
       else if (m.t === "encuadrar") encuadrar(!!m.animado);
-      else if (m.t === "volar") mapa.easeTo({ center: [m.lng, m.lat], duration: 350 });
+      else if (m.t === "volar") {
+        var o = { center: [m.lng, m.lat], duration: 350 };
+        if (typeof m.zoom === "number") o.zoom = m.zoom;
+        mapa.easeTo(o);
+      }
     }
   };
   avisar({ t: "listo" });

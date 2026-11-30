@@ -1,6 +1,7 @@
-// Zonas del Valle de Aburrá (y Rionegro) para ubicar las bodegas.
-// Las coordenadas son el centro aproximado de cada zona; cuando llegue el mapa
-// real se reemplazan por la ubicación exacta de la dirección.
+import { distanciaKm, type Punto } from "./geo";
+
+// Sectores de Medellín para ubicar las bodegas de la ciudad. Las coordenadas son el centro
+// aproximado de cada sector. Fuera de Medellín la zona es el municipio.
 export type Zona = { id: string; nombre: string; municipio: string; lat: number; lng: number };
 
 export const ZONAS: Zona[] = [
@@ -14,14 +15,14 @@ export const ZONAS: Zona[] = [
   { id: "castilla", nombre: "Castilla", municipio: "Medellín", lat: 6.295, lng: -75.573 },
   { id: "aranjuez", nombre: "Aranjuez", municipio: "Medellín", lat: 6.285, lng: -75.56 },
   { id: "buenosaires", nombre: "Buenos Aires", municipio: "Medellín", lat: 6.239, lng: -75.552 },
-  { id: "envigado", nombre: "Envigado", municipio: "Envigado", lat: 6.171, lng: -75.587 },
-  { id: "sabaneta", nombre: "Sabaneta", municipio: "Sabaneta", lat: 6.151, lng: -75.616 },
-  { id: "itagui", nombre: "Itagüí", municipio: "Itagüí", lat: 6.172, lng: -75.611 },
-  { id: "estrella", nombre: "La Estrella", municipio: "La Estrella", lat: 6.158, lng: -75.643 },
-  { id: "bello", nombre: "Bello", municipio: "Bello", lat: 6.337, lng: -75.558 },
-  { id: "copacabana", nombre: "Copacabana", municipio: "Copacabana", lat: 6.348, lng: -75.509 },
-  { id: "rionegro", nombre: "Rionegro", municipio: "Rionegro", lat: 6.155, lng: -75.374 },
 ];
+
+// La zona que se muestra junto a la compañía ("Bodega en El Poblado"): en Medellín, el sector más
+// cercano al pin; en cualquier otra ciudad o municipio, su nombre ("Bodega en Envigado", "en Cali").
+export function zonaDeBodega(ciudad: { ciudad: string; departamento: string }, pin: Punto): string {
+  if (ciudad.ciudad !== "Medellín" || ciudad.departamento !== "Antioquia") return ciudad.ciudad;
+  return ZONAS.reduce((a, z) => (distanciaKm(pin, z) < distanciaKm(pin, a) ? z : a), ZONAS[0]).nombre;
+}
 
 // Fecha y hora en Medellín (sirve igual en el servidor, que puede estar en otra zona horaria).
 export const fechaCO = (iso: string) =>

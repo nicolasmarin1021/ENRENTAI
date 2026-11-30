@@ -15,7 +15,7 @@ const spaceGrotesk = Space_Grotesk({
 
 export const metadata: Metadata = {
   title: { default: "ENRENTA", template: "%s · ENRENTA" },
-  description: "Renta de equipos de audio y RF para shows en Medellín, entre productoras y compañías verificadas.",
+  description: "Renta de equipos de audio y RF para shows en Colombia, entre productoras y compañías verificadas.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -39,7 +39,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </header>
         <main className="wrap site-main">{children}</main>
         <footer className="wrap site-foot">
-          ENRENTA BETA · Medellín, Colombia · <Link href="/como-funciona">Cómo funciona y condiciones de la BETA</Link> ·{" "}
+          ENRENTA BETA · Colombia · <Link href="/como-funciona">Cómo funciona y condiciones de la BETA</Link> ·{" "}
           <AbrirAnuncio />
         </footer>
         {/* Anuncio de lo que trae ENRENTA completa: sale una vez al entrar. */}

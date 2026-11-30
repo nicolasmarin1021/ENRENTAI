@@ -12,7 +12,7 @@ import { equiposPara } from "@/lib/busqueda";
 import { nombreEstado, urlFoto, type Categoria } from "@/lib/catalogo";
 import type { Catalogo, CompaniaPublica, EquipoPublico } from "@/lib/catalogo-publico";
 import { useOcupadas } from "@/lib/disponibilidad";
-import { costoTransporte, distanciaKm, textoKm } from "@/lib/geo";
+import { cercaPrimero, costoTransporte, distanciaKm, paraEncuadrar, RADIO_CERCA_KM, textoKm } from "@/lib/geo";
 import { pesos } from "@/lib/medellin";
 import { useEsAngosto } from "@/lib/pantalla";
 import { conCantidad, diasDeRenta, type GuardarPedido, type Necesidad, type Pedido } from "@/lib/pedido";
@@ -70,7 +70,17 @@ export function VistaMapa({
   const nombreCat = (id: string) => categorias.find((c) => c.id === id)?.nombre ?? id;
   const necesidades = pedido.necesidades;
   const ocupadas = useOcupadas(pedido.entrega, pedido.recogida);
-  const todos = useMemo(() => catalogo.companias.flatMap((c) => c.equipos), [catalogo]);
+  // Los equipos de las compañías cerca del show (si no hay ninguna cerca, todos): con ellos se ve,
+  // en los chips de arriba, qué tanto de cada cosa del pedido hay en esa ciudad.
+  const todos = useMemo(() => {
+    const cerca = catalogo.companias.filter((c) => distanciaKm(c, lugar) <= RADIO_CERCA_KM);
+    return (cerca.length ? cerca : catalogo.companias).flatMap((c) => c.equipos);
+  }, [catalogo, lugar]);
+  // El mapa se encuadra en el show y las compañías cercanas: se ve la ciudad, no todo el país.
+  const encuadre = useMemo(
+    () => [lugar, ...paraEncuadrar(catalogo.companias, lugar)].map((p) => ({ lat: p.lat, lng: p.lng })),
+    [catalogo.companias, lugar],
+  );
   const necFoco = necesidades.find((n) => n.id === foco) ?? null;
 
   // El aviso de "agregado al rider" se va solo.
@@ -137,10 +147,11 @@ export function VistaMapa({
         });
       }
     }
-    return lista.sort((a, b) => b.cuenta - a.cuenta || a.dist - b.dist);
+    // Primero las cercanas al show; las de otras ciudades van al final, de la más cercana a la más lejana.
+    return lista.sort((a, b) => cercaPrimero(a, b, (x, y) => y.cuenta - x.cuenta || x.dist - y.dist));
   }, [catalogo.companias, lugar, necesidades, necFoco, cat, ocupadas]);
 
-  // Estado de cada cosa del pedido en todo Medellín (para los chips de arriba).
+  // Estado de cada cosa del pedido en la ciudad del show (para los chips de arriba).
   const estadoNec = (n: Necesidad) => {
     const { exactos, alternativas } = equiposPara(n, todos);
     const pool = exactos.length ? exactos : alternativas;
@@ -177,6 +188,7 @@ export function VistaMapa({
   );
 
   const elegida = resultados.find((r) => r.c.id === sel) ?? null;
+  const cercanas = resultados.filter((r) => r.dist <= RADIO_CERCA_KM).length;
   const margenes = angosto
     ? { top: 170, bottom: elegida ? 420 : 190, left: 24, right: 24 }
     : { top: 170, bottom: 180, left: 50, right: elegida ? 520 : 90 };
@@ -184,12 +196,14 @@ export function VistaMapa({
   return (
     <div className="stage">
       <Mapa
-        etiqueta="Mapa de Medellín con las compañías que tienen tu pedido"
+        etiqueta={`Mapa${lugar.ciudad ? ` de ${lugar.ciudad}` : ""} con las compañías que tienen tu pedido`}
         className="mapa-full"
         marcadores={marcadores}
         onMarcador={(id) => id !== "lugar" && setSel(id)}
         enfoque={elegida ? { lat: elegida.c.lat, lng: elegida.c.lng } : null}
         encuadrar
+        encuadre={encuadre}
+        centro={lugar}
         margenes={margenes}
         anillos={{ centro: lugar, km: [2, 5, 10] }}
         ruta={
@@ -207,7 +221,7 @@ export function VistaMapa({
         <Subpaneles vista="buscar" />
         <div className="of-hd">
           <div className="of-txt">
-            <span className="lbl">Tu pedido en Medellín</span>
+            <span className="lbl">Tu pedido{lugar.ciudad ? ` en ${lugar.ciudad}` : ""}</span>
             <div className="of-line">
               <button type="button" className="link-btn fuerte" onClick={() => onEditar(3)}>
                 {lugar.nombre}
@@ -280,7 +294,9 @@ export function VistaMapa({
         <section className="float strip" aria-label="Compañías">
           <div className="strip-hd">
             <b>
-              {resultados.length} {resultados.length === 1 ? "compañía" : "compañías"} cerca de {lugar.nombre}
+              {cercanas
+                ? `${cercanas} ${cercanas === 1 ? "compañía" : "compañías"} cerca de ${lugar.nombre}`
+                : `Aún no hay compañías cerca de ${lugar.ciudad ?? lugar.nombre}: estas son de otras ciudades`}
             </b>
             <div className="legend" aria-hidden="true">
               <span><i className="lg-ok" />Mucho stock</span>

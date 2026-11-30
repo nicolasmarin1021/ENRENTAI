@@ -58,7 +58,7 @@ export default function Buscar() {
     return (
       <Pantalla fijo={cabeza}>
         {avisos}
-        <Cargando texto="Cargando equipos disponibles en Medellín…" />
+        <Cargando texto="Cargando equipos disponibles…" />
       </Pantalla>
     );
   }

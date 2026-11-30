@@ -25,6 +25,8 @@ type Props = {
   pinConClic?: boolean; // tocar el mapa mueve el pin
   enfoque?: (Punto & { zoom?: number }) | null; // vuela a este punto cuando cambia
   encuadrar?: boolean; // ajusta la vista a los marcadores la primera vez
+  encuadre?: Punto[] | null; // si viene, se encuadra en estos puntos en vez de en todos los marcadores
+  centro?: Punto; // dónde abre el mapa (por defecto, Medellín)
   margenes?: Margenes; // espacio que tapan los paneles flotantes
   anillos?: { centro: Punto; km: number[] } | null; // círculos de distancia alrededor del show
   ruta?: { desde: Punto; hasta: Punto; texto: string } | null; // línea de la bodega al show
@@ -54,6 +56,8 @@ export function Mapa({
   pinConClic = false,
   enfoque = null,
   encuadrar = false,
+  encuadre = null,
+  centro = MEDELLIN,
   margenes = { top: 40, bottom: 40, left: 40, right: 40 },
   anillos = null,
   ruta = null,
@@ -67,12 +71,12 @@ export function Mapa({
   const etiquetas = useRef<Marker[]>([]);
   const marcaPin = useRef<Marker | null>(null);
   const yaEncuadro = useRef(false);
-  const avisos = useRef({ onMarcador, onPin, pinConClic, margenes });
+  const avisos = useRef({ onMarcador, onPin, pinConClic, margenes, encuadre });
   const [listo, setListo] = useState(false);
   const [falla, setFalla] = useState(false);
 
   useEffect(() => {
-    avisos.current = { onMarcador, onPin, pinConClic, margenes };
+    avisos.current = { onMarcador, onPin, pinConClic, margenes, encuadre };
   });
 
   // Crea el mapa una sola vez.
@@ -88,7 +92,7 @@ export function Mapa({
         const m = new lib.Map({
           container: caja.current,
           style: ESTILO_MAPA,
-          center: [MEDELLIN.lng, MEDELLIN.lat],
+          center: [centro.lng, centro.lat],
           zoom,
           maxBounds: LIMITES,
           attributionControl: { compact: true },
@@ -133,7 +137,7 @@ export function Mapa({
       mapa.current?.remove();
       mapa.current = null;
     };
-    // El zoom inicial solo importa al crear el mapa.
+    // El centro y el zoom iniciales solo importan al crear el mapa.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -165,10 +169,12 @@ export function Mapa({
     });
     if (encuadrar && !yaEncuadro.current && marcadores.length) {
       yaEncuadro.current = true;
+      // Con `encuadre` (las compañías cerca del show y el show) se ve esa ciudad y no todo el país.
+      const puntos: Punto[] = avisos.current.encuadre?.length ? avisos.current.encuadre : marcadores;
       const b = new lib.LngLatBounds();
-      marcadores.forEach((mk) => b.extend([mk.lng, mk.lat]));
-      if (marcadores.length > 1) m.fitBounds(b, { padding: avisos.current.margenes, maxZoom: 14, duration: 0 });
-      else m.jumpTo({ center: [marcadores[0].lng, marcadores[0].lat], zoom: 13 });
+      puntos.forEach((p) => b.extend([p.lng, p.lat]));
+      if (puntos.length > 1) m.fitBounds(b, { padding: avisos.current.margenes, maxZoom: 14, duration: 0 });
+      else m.jumpTo({ center: [puntos[0].lng, puntos[0].lat], zoom: 13 });
     }
   }, [listo, marcadores, encuadrar]);
 
@@ -283,7 +289,7 @@ export function Mapa({
   return (
     <div className={`mapa ${className}`} role="region" aria-label={etiqueta}>
       <div ref={caja} className="mapa-lienzo" />
-      {!listo && !falla && <p className="mapa-aviso">Cargando el mapa de Medellín…</p>}
+      {!listo && !falla && <p className="mapa-aviso">Cargando el mapa…</p>}
       {falla && <p className="mapa-aviso">No pudimos cargar el mapa. Revisa tu conexión y recarga la página.</p>}
     </div>
   );

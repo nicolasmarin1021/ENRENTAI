@@ -10,7 +10,7 @@ export const metadata: Metadata = { title: "Explorar" };
 
 export default function Explorar() {
   return (
-    <Suspense fallback={<p className="muted">Cargando equipos disponibles en Medellín…</p>}>
+    <Suspense fallback={<p className="muted">Cargando equipos disponibles…</p>}>
       <Contenido />
     </Suspense>
   );

@@ -1,6 +1,6 @@
 # ENRENTA · guía para Claude
 
-Marketplace para rentar equipos de audio y RF en Medellín. Hoy funciona la **BETA** (modelo de conexión):
+Marketplace para rentar equipos para shows en toda Colombia (empezó en Medellín). Hoy funciona la **BETA** (modelo de conexión):
 el cliente arma su pedido, ve compañías con equipo libre y cotiza por WhatsApp; ENRENTA no cobra ni pide depósito.
 El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y el tag `modelo-full-v1`.
 
@@ -40,6 +40,12 @@ El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y
 - Cotización en PDF (como la web): `mobile/src/lib/cotizacion.ts` (expo-print + expo-sharing). Botón en el Rider (junto a Agendar) y en cada solicitud (cliente y compañía).
 - Mapa (app): MapLibre + OpenFreeMap (gratis, sin claves) dentro de una vista web, igual en iPhone y Android: `mobile/src/ui/mapa.tsx` y `mapa-html.ts`. Necesita internet.
 - En el mapa no se muestran precios sino referencias de equipo (exacto o «≈» equivalente).
+- Toda Colombia: en «¿Dónde?» del pedido, en el registro de compañía y en la ubicación de la bodega se elige
+  departamento y ciudad/municipio (`ElegirCiudad`, web `components/elegir-ciudad.tsx`, app `componentes/elegir-ciudad.tsx`).
+  La lista sale de `lib/colombia.ts` (DIVIPOLA del DANE, 33 departamentos y 1.122 municipios; si se cambia, igual en web y app).
+  El mapa se limita a Colombia (`LIMITES` en `lib/geo.ts`). Las compañías a menos de `RADIO_CERCA_KM` del show van
+  primero y el mapa de resultados se encuadra en ellas. Zona de la bodega: sector en Medellín (`ZONAS`), si no el municipio.
+  La ciudad del show se agrega a la dirección de la solicitud (`direccionCompleta`) y al WhatsApp; no necesitó SQL.
 - Movimiento: la web lo tiene en la sección «Movimiento» de `globals.css` + `components/movimiento.tsx`; la app en
   `mobile/src/ui/movimiento.tsx` (lo usan las piezas de `ui/base.tsx`). El anuncio «Lo que viene» (ENRENTA completa,
   con viñetas animadas) está en las dos: web `anuncio-full.tsx`, app `componentes/anuncio-full.tsx` (sale una vez cada 7 días).

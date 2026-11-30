@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
+import { ElegirCiudad } from "@/components/elegir-ciudad";
+import { CIUDAD_INICIAL, type Ciudad } from "@/lib/colombia";
 import { createClient } from "@/lib/supabase/client";
 import { ZONAS, pesos } from "@/lib/medellin";
 import { conPuntos, soloNumero } from "@/lib/moneda";
@@ -30,6 +32,8 @@ export function RegistroCompania({ uid, contacto, correo }: Props) {
     tecnico: "",
     tarifaTecnico: "",
   });
+  const [ciudad, setCiudad] = useState<Ciudad>(CIUDAD_INICIAL);
+  const medellin = ciudad.ciudad === "Medellín" && ciudad.departamento === "Antioquia";
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
@@ -45,7 +49,7 @@ export function RegistroCompania({ uid, contacto, correo }: Props) {
       return "Escribe el WhatsApp de la compañía (un celular de 10 dígitos, p. ej. 300 123 4567).";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.correo.trim())) return "Escribe un correo válido para la compañía.";
     if (f.direccion.trim().length < 6) return "Escribe la dirección exacta de la bodega.";
-    if (!f.zona) return "Elige la zona donde está la bodega.";
+    if (medellin && !f.zona) return "Elige el sector de Medellín donde está la bodega.";
     const dep = Number(f.deposito);
     if (!Number.isFinite(dep) || dep < 0 || dep > 100) return "El depósito debe ser un porcentaje entre 0 y 100.";
     if (entrega && f.transporte === "fijo" && soloNumero(f.fijo) <= 0) return "Escribe el valor fijo del transporte.";
@@ -65,19 +69,22 @@ export function RegistroCompania({ uid, contacto, correo }: Props) {
     }
     setOcupado(true);
     setError("");
-    const z = ZONAS.find((x) => x.id === f.zona)!;
+    // En Medellín, el centro del sector; en otra ciudad, el centro del municipio. El punto exacto
+    // se ajusta después en el panel (Ubicación de tu bodega).
+    const z = medellin ? ZONAS.find((x) => x.id === f.zona) : undefined;
+    const punto = z ?? ciudad;
     const fijo = f.transporte === "fijo";
     const { data: c, error: e1 } = await supabase
       .from("companias")
       .insert({
         duenio: uid,
         nombre: f.nombre.trim(),
-        ciudad: z.municipio,
-        zona: z.nombre,
+        ciudad: ciudad.ciudad,
+        zona: z?.nombre ?? ciudad.ciudad,
         direccion_bodega: f.direccion.trim(),
         horario_bodega: f.horario.trim() || null,
-        lat: z.lat,
-        lng: z.lng,
+        lat: punto.lat,
+        lng: punto.lng,
         cobertura_km: Number(f.cobertura),
         deposito_pct: Number(f.deposito),
         transporte_modo: entrega ? f.transporte : "fijo",
@@ -161,18 +168,27 @@ export function RegistroCompania({ uid, contacto, correo }: Props) {
             />
             <span className="hint">Se la mostramos al cliente que elige recoger los equipos.</span>
           </div>
-          <div className="field">
-            <label htmlFor="rc-zona">Zona</label>
-            <select id="rc-zona" value={f.zona} onChange={set("zona")}>
-              <option value="">Elige una zona</option>
-              {ZONAS.map((z) => (
-                <option key={z.id} value={z.id}>
-                  {z.nombre}
-                  {z.municipio !== z.nombre && z.municipio !== "Medellín" ? ` · ${z.municipio}` : ""}
-                </option>
-              ))}
-            </select>
-          </div>
+          <ElegirCiudad
+            id="rc"
+            valor={ciudad}
+            onCambio={(c) => {
+              setCiudad(c);
+              setF((p) => ({ ...p, zona: "" }));
+            }}
+          />
+          {medellin && (
+            <div className="field">
+              <label htmlFor="rc-zona">Sector</label>
+              <select id="rc-zona" value={f.zona} onChange={set("zona")}>
+                <option value="">Elige un sector</option>
+                {ZONAS.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="field">
             <label htmlFor="rc-horario">Horario de atención (opcional)</label>
             <input id="rc-horario" placeholder="Lun a sáb, 8:00 a 18:00" value={f.horario} onChange={set("horario")} />

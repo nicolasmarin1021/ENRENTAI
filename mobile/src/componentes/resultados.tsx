@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useBarraOculta } from "@/lib/barra";
 import type { Catalogo } from "@/lib/catalogo";
 import { diasDeRenta, pesos, plural, textoFecha } from "@/lib/formato";
-import { distanciaKm, textoKm, type Punto } from "@/lib/geo";
+import { cercaPrimero, distanciaKm, paraEncuadrar, RADIO_CERCA_KM, textoKm, type Punto } from "@/lib/geo";
 import { usePedido } from "@/lib/pedido";
 import { estimar, referenciaPara, textoRef, type Referencia } from "@/lib/referencias";
 import { Texto } from "@/ui/base";
@@ -117,11 +117,19 @@ export function Resultados({
         });
       }
     }
-    return lista.sort((a, b) => b.cuenta - a.cuenta || a.dist - b.dist);
+    // Primero las cercanas al show (las que cubren más del pedido y, entre ellas, las más cerca);
+    // las de otras ciudades van al final, de la más cercana a la más lejana.
+    return lista.sort((a, b) => cercaPrimero(a, b, (x, y) => y.cuenta - x.cuenta || x.dist - y.dist));
   }, [catalogo.companias, lugar, necesidades, necFoco, libres, dias, fechas]);
+  // El mapa se encuadra en el show y las compañías cercanas: se ve la ciudad, no todo el país.
+  const encuadre = useMemo(
+    () => paraEncuadrar(catalogo.companias, lugar).map((c) => ({ lat: c.lat, lng: c.lng })),
+    [catalogo.companias, lugar],
+  );
 
   const elegido = resultados.find((r) => r.c.id === sel) ?? null;
   const conAlgo = resultados.filter((r) => r.nivel !== "nada").length;
+  const cercanas = resultados.filter((r) => r.dist <= RADIO_CERCA_KM).length;
   const hayEquivalentes = resultados.some((r) => r.pin.startsWith("≈"));
 
   function elegir(id: string) {
@@ -163,6 +171,7 @@ export function Resultados({
         margen={{ top: arriba + 180, right: 60, bottom: insets.bottom + 130, left: 60 }}
         lugar={lugar}
         marcadores={resultados.map((r) => ({ id: r.c.id, lat: r.c.lat, lng: r.c.lng, texto: r.pin, nivel: r.nivel }))}
+        encuadre={encuadre}
         activo={sel}
         onMarcador={elegir}
         onFondo={sel ? cerrar : undefined}
@@ -237,7 +246,7 @@ export function Resultados({
           onPress={() => mapa.current?.encuadrar()}
           style={[estilos.redondo, { alignSelf: "flex-end", marginRight: 16 }]}
           accessibilityRole="button"
-          accessibilityLabel="Ver todas las compañías en el mapa"
+          accessibilityLabel="Ver las compañías cerca del show en el mapa"
         >
           <Icono n="ubicar" tam={19} />
         </Pressable>
@@ -270,6 +279,9 @@ export function Resultados({
                   ? `${plural(conAlgo, "compañía tiene", "compañías tienen")} lo que buscas`
                   : "Nadie tiene esos equipos libres en tus fechas"}
               </Texto>
+              {resultados.length && !cercanas ? (
+                <Texto v="fino">Aún no hay compañías cerca de {lugar.ciudad ?? lugar.nombre}: estas son de otras ciudades.</Texto>
+              ) : null}
               {hayEquivalentes && hoja !== "abajo" ? <Texto v="fino">≈ es un equipo equivalente al que pediste</Texto> : null}
             </View>
           }

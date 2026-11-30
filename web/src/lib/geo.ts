@@ -1,12 +1,15 @@
 export type Punto = { lat: number; lng: number };
 
-// Centro del mapa: Medellín (La Alpujarra / Centro).
+// Centro del mapa cuando no hay otra ciudad elegida: Medellín (La Alpujarra / Centro).
 export const MEDELLIN: Punto = { lat: 6.2442, lng: -75.5812 };
-// Límites para no perderse fuera del Valle de Aburrá y el Oriente cercano (oeste, sur, este, norte).
+// Límites del mapa: toda Colombia, con San Andrés (oeste, sur, este, norte). Igual en la app.
 export const LIMITES: [[number, number], [number, number]] = [
-  [-75.78, 6.02],
-  [-75.28, 6.48],
+  [-82.5, -4.8],
+  [-66.0, 13.8],
 ];
+// Hasta esta distancia del show una compañía cuenta como "cerca" (misma ciudad o vecinas):
+// van primero en los resultados y el mapa se encuadra en ellas.
+export const RADIO_CERCA_KM = 120;
 // Estilo de mapa claro y sobrio de OpenFreeMap (gratis, sin clave).
 export const ESTILO_MAPA = "https://tiles.openfreemap.org/styles/positron";
 
@@ -18,6 +21,23 @@ export function distanciaKm(a: Punto, b: Punto) {
   const dLo = r(b.lng - a.lng);
   const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLo / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+// Las compañías cerca del show (o, si no hay ninguna, la más cercana): en ellas se encuadra el mapa
+// para que muestre la ciudad del show y no todo el país.
+export function paraEncuadrar<T extends Punto>(companias: T[], show: Punto): T[] {
+  const cerca = companias.filter((c) => distanciaKm(c, show) <= RADIO_CERCA_KM);
+  if (cerca.length) return cerca;
+  const masCercana = companias.reduce<T | null>((a, c) => (!a || distanciaKm(c, show) < distanciaKm(a, show) ? c : a), null);
+  return masCercana ? [masCercana] : [];
+}
+
+// Orden de los resultados: primero las cercanas (por `orden`) y luego las lejanas, de la más cercana a la más lejana.
+export function cercaPrimero<T extends { dist: number }>(a: T, b: T, orden: (a: T, b: T) => number) {
+  const la = a.dist > RADIO_CERCA_KM;
+  const lb = b.dist > RADIO_CERCA_KM;
+  if (la !== lb) return la ? 1 : -1;
+  return la ? a.dist - b.dist : orden(a, b);
 }
 
 export const textoKm = (d: number) =>

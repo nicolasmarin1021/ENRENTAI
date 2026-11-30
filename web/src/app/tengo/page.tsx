@@ -28,7 +28,7 @@ function Titulo({ hola }: { hola?: string }) {
       <p className="lead">
         {hola
           ? "Tu panel, tu inventario y tus mensajes te esperan."
-          : "Publica tu inventario, responde solicitudes y recibe cotizaciones en Medellín."}
+          : "Publica tu inventario, responde solicitudes y recibe cotizaciones en toda Colombia."}
       </p>
     </>
   );

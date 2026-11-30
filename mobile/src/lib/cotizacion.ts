@@ -121,7 +121,7 @@ export function htmlCotizacion(d: DatosCotizacion, emitido = new Date()): string
 <div class="barra"></div>
 <div class="pagina">
   <div class="cabeza">
-    <div>${LOGO}<div class="sub">Renta de audio y RF · Medellín</div></div>
+    <div>${LOGO}<div class="sub">Renta de audio y RF · Colombia</div></div>
     <div class="der">
       <div class="titulo">COTIZACIÓN</div>
       <div class="num">N.º ${esc(numero)}</div>
@@ -153,7 +153,7 @@ export function htmlCotizacion(d: DatosCotizacion, emitido = new Date()): string
     <p>•  Los precios los define la compañía. Se cuenta un día por cada 24 horas entre la entrega y la recogida.</p>
     <p>•  El equipo queda apartado cuando la compañía marca la solicitud como rentada.</p>
   </div>
-  <div class="pie">ENRENTA · Medellín, Colombia</div>
+  <div class="pie">ENRENTA · Colombia</div>
 </div>
 </body></html>`;
 }

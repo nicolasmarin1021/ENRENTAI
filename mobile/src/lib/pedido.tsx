@@ -1,5 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { textoCiudad } from "./colombia";
 import { fechaLocal } from "./formato";
 import { useOcupadas } from "./reservas";
 
@@ -7,7 +8,8 @@ import { useOcupadas } from "./reservas";
 // Igual que en la web (web/src/lib/pedido.ts), pero guardado en el celular.
 
 export type Necesidad = { id: string; texto: string; categoria: string; cantidad: number };
-export type LugarPedido = { id?: string; nombre: string; direccion?: string; lat: number; lng: number };
+// ciudad y departamento: los que la persona eligió en "¿Dónde?" (los pedidos viejos no los tienen).
+export type LugarPedido = { id?: string; nombre: string; direccion?: string; ciudad?: string; departamento?: string; lat: number; lng: number };
 export type ItemRider = { equipo_id: string; compania_id: string; cantidad: number };
 export type OpcionesCompania = { modalidad: "entrega" | "retiro"; tecnico: boolean };
 export type Pedido = {
@@ -57,6 +59,19 @@ function pedidoGuardado(crudo: string): Pedido {
 
 // Fechas sugeridas la primera vez: mañana 14:00 → pasado mañana 12:00.
 export const fechasSugeridas = () => ({ entrega: fechaLocal(1, 14), recogida: fechaLocal(2, 12) });
+
+// El nombre del lugar con su ciudad, para el mensaje de WhatsApp: "Plaza Mayor (Medellín)".
+export const nombreConCiudad = (l: LugarPedido) =>
+  l.ciudad && !l.nombre.toLowerCase().includes(l.ciudad.toLowerCase()) ? `${l.nombre} (${l.ciudad})` : l.nombre;
+
+// La dirección con la ciudad ("Cra. 43A # 1-50, Cali, Valle del Cauca"), para que la compañía sepa en
+// qué ciudad es el show. Es lo que va en la solicitud y en el PDF (máximo 300 letras).
+export function direccionCompleta(l: LugarPedido): string | null {
+  const ciudad = l.ciudad ? (l.departamento ? textoCiudad({ ciudad: l.ciudad, departamento: l.departamento }) : l.ciudad) : "";
+  const dir = l.direccion?.trim() ?? "";
+  const partes = [dir, ciudad && !dir.toLowerCase().includes(ciudad.toLowerCase()) ? ciudad : ""].filter(Boolean);
+  return partes.length ? partes.join(", ").slice(0, 300) : null;
+}
 
 // Cambia la cantidad de un equipo en el rider (0 = lo quita).
 export function conCantidad(p: Pedido, equipo_id: string, compania_id: string, cantidad: number): Pedido {

@@ -147,7 +147,7 @@ export function PanelVista({
           {equipos.length === 0 && (
             <div className="card">
               <h2>Publica tu primer equipo</h2>
-              <p className="muted">Cuando publiques el primero, tu compañía aparece en el mapa de Medellín.</p>
+              <p className="muted">Cuando publiques el primero, tu compañía aparece en el mapa de ENRENTA.</p>
               <Link href="/tengo/inventario/nuevo" className="btn primary" style={{ justifySelf: "start" }}>
                 + Publicar equipo
               </Link>
@@ -251,10 +251,11 @@ export function PanelVista({
 
           <section className="card side-card">
             <h2>Ubicación de tu bodega</h2>
-            <p className="fine">Mueve el pin hasta la puerta para que las distancias y el transporte sean exactos.</p>
+            <p className="fine">Elige la ciudad y mueve el pin hasta la puerta para que las distancias y el transporte sean exactos.</p>
             <UbicacionBodega
               companiaId={c.id}
               inicial={c.lat !== null && c.lng !== null ? { lat: Number(c.lat), lng: Number(c.lng) } : null}
+              ciudad={c.ciudad}
             />
           </section>
         </aside>

@@ -256,7 +256,7 @@ export function generarPDF(d: DatosDoc): jsPDF {
   doc.rect(0, 0, W, 4, "F");
   y = 18;
   dibujarLogo(doc, M, 11, 6.4);
-  texto("Renta de audio y RF · Medellín", M, y + 7.5, { size: 9, color: SUAVE });
+  texto("Renta de audio y RF · Colombia", M, y + 7.5, { size: 9, color: SUAVE });
   texto(TITULOS[d.tipo], W - M, y - 2, { size: 12, bold: true, color: ACENTO, align: "right" });
   texto(`N.º ${d.numero}`, W - M, y + 4, { size: 10, bold: true, align: "right" });
   texto(`Emitido: ${fecha(d.emitido)}`, W - M, y + 9, { size: 8.5, color: SUAVE, align: "right" });
@@ -421,7 +421,7 @@ export function generarPDF(d: DatosDoc): jsPDF {
     doc.setPage(p);
     doc.setDrawColor(...LINEA);
     doc.line(M, H - 14, W - M, H - 14);
-    texto("ENRENTA · Medellín, Colombia", M, H - 9, { size: 7.5, color: SUAVE });
+    texto("ENRENTA · Colombia", M, H - 9, { size: 7.5, color: SUAVE });
     texto(`Página ${p} de ${paginas}`, W - M, H - 9, { size: 7.5, color: SUAVE, align: "right" });
   }
   return doc;

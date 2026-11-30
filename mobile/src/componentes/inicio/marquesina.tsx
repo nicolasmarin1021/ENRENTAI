@@ -75,7 +75,7 @@ export function Marquesina() {
       <View style={e.cab}>
         <View style={e.vivo} />
         <Text style={e.cabTexto}>
-          EQUIPOS PARA SHOWS · <Text style={{ color: "#FFFFFF", fontFamily: fuente[700] }}>MEDELLÍN</Text>
+          EQUIPOS PARA SHOWS · <Text style={{ color: "#FFFFFF", fontFamily: fuente[700] }}>COLOMBIA</Text>
         </Text>
       </View>
       <Fila palabras={GRANDES} grande velocidad={28} />

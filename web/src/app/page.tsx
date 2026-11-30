@@ -61,7 +61,7 @@ export default function Inicio() {
             <Show />?
           </h1>
           <p className={`lead ${styles.entra}`} style={retraso(0.2)}>
-            Renta y ofrece equipos de audio y RF para shows en Medellín.
+            Renta y ofrece equipos de audio y RF para shows en Colombia.
           </p>
 
           <div className={styles.choices}>

@@ -123,7 +123,7 @@ export function Espectro() {
       <div className={`wrap ${s.franjaCab}`}>
         <span>
           <i className={s.vivo} />
-          Audio y RF para shows · <b>Medellín</b>
+          Audio y RF para shows · <b>Colombia</b>
         </span>
         <span>470 – 608 MHz</span>
       </div>

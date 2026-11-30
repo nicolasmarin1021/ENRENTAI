@@ -7,7 +7,8 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { adivinarCategoria, coincide, norm } from "@/lib/busqueda";
 import { NOMBRE_CORTO, nombreEstado, urlFoto, useCatalogo, type CompaniaPublica, type EquipoPublico } from "@/lib/catalogo";
 import { pesos, plural, textoFecha } from "@/lib/formato";
-import { distanciaKm, MEDELLIN, textoKm } from "@/lib/geo";
+import { CIUDAD_INICIAL } from "@/lib/colombia";
+import { distanciaKm, textoKm } from "@/lib/geo";
 import { usePedido } from "@/lib/pedido";
 import { Boton, Pantalla, Texto } from "@/ui/base";
 import { Corazon } from "@/ui/corazon";
@@ -23,7 +24,7 @@ const vibrar = () => {
 };
 const corto = (s: string, max = 18) => (s.length > max ? `${s.slice(0, max - 1).trimEnd()}…` : s);
 
-// Explorar (subpanel de "Buscar equipos"): todos los equipos publicados en Medellín, para mirar
+// Explorar (subpanel de "Buscar equipos"): todos los equipos publicados en Colombia, para mirar
 // sin armar un pedido. Se filtran por tipo o por texto y se ven en lista o, si la persona lo pide,
 // en el mapa (cada compañía con lo que tiene). Si ya eligió fechas, dice qué está libre.
 export function ExplorarEquipos({ cabeza, avisos }: { cabeza: ReactNode; avisos?: ReactNode }) {
@@ -212,7 +213,7 @@ export function ExplorarEquipos({ cabeza, avisos }: { cabeza: ReactNode; avisos?
           <Mapa
             ref={mapa}
             style={StyleSheet.absoluteFill}
-            centro={lugar ?? MEDELLIN}
+            centro={lugar ?? CIUDAD_INICIAL}
             delta={0.18}
             ajustar
             margen={{ top: 50, right: 60, bottom: pie + 70, left: 60 }}

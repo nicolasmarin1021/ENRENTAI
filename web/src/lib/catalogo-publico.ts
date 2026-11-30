@@ -38,7 +38,7 @@ export type CompaniaPublica = Transporte & {
   resenas: ResumenResenas | null; // promedio y cantidad (null si aún no tiene)
 };
 
-export type LugarPublico = { id: string; nombre: string; direccion: string | null; lat: number; lng: number };
+export type LugarPublico = { id: string; nombre: string; direccion: string | null; ciudad: string | null; lat: number; lng: number };
 
 export type Catalogo = { companias: CompaniaPublica[]; lugares: LugarPublico[] };
 
@@ -61,7 +61,7 @@ export async function getCatalogo(): Promise<Catalogo> {
       )
       .not("lat", "is", null)
       .not("lng", "is", null),
-    sb.from("lugares").select("id, nombre, direccion, lat, lng").eq("publico", true).order("nombre"),
+    sb.from("lugares").select("id, nombre, direccion, ciudad, lat, lng").eq("publico", true).order("nombre"),
     // Si las reseñas aún no existen en la base de datos (falta 0009), simplemente no se muestran.
     sb.from("resumen_resenas").select("compania_id, promedio, total"),
   ]);

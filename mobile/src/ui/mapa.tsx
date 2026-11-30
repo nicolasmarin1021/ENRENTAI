@@ -1,12 +1,12 @@
 import { useEffect, useImperativeHandle, useRef, useState, type ComponentType, type Ref } from "react";
 import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { WebView as WebViewOriginal, type WebViewMessageEvent, type WebViewProps } from "react-native-webview";
-import type { Punto } from "@/lib/geo";
+import { LIMITES, type Punto } from "@/lib/geo";
 import { color } from "@/tema";
 import { HTML_MAPA } from "./mapa-html";
 
-// Mapa de Medellín, igual en iPhone y Android: un mapa abierto (OpenStreetMap, con el estilo de CARTO)
-// dibujado con Leaflet dentro de una vista web. No necesita claves de Google ni de Apple.
+// Mapa de Colombia, igual en iPhone y Android: un mapa abierto (OpenStreetMap, servido gratis por
+// OpenFreeMap) dibujado con MapLibre dentro de una vista web. No necesita claves de Google ni de Apple.
 // Al estilo de Airbnb: cada lugar es una píldora blanca con su texto; la elegida se pone oscura.
 // En el navegador del computador se usa mapa.web.tsx (un mapa simplificado para revisar la app).
 
@@ -25,8 +25,9 @@ export type PropsMapa = {
   lugar?: (Punto & { nombre: string }) | null; // el lugar del show (punto oscuro con anillo)
   pin?: Punto | null; // pin que la persona mueve
   onPin?: (p: Punto) => void;
-  foco?: Punto | null; // cuando cambia, el mapa vuela hasta ese punto
+  foco?: (Punto & { zoom?: number }) | null; // cuando cambia, el mapa vuela hasta ese punto (con ese zoom, si viene)
   ajustar?: boolean; // al abrir, encuadra todos los marcadores
+  encuadre?: Punto[] | null; // si viene, se encuadra en estos puntos (y el lugar) en vez de en todos los marcadores
   margen?: Margen; // espacio libre en los bordes (por la barra de arriba y la tarjeta de abajo)
   style?: StyleProp<ViewStyle>;
 };
@@ -54,6 +55,7 @@ export function Mapa({
   onPin,
   foco,
   ajustar = false,
+  encuadre = null,
   margen = MARGEN_BASE,
   style,
   ref,
@@ -69,17 +71,25 @@ export function Mapa({
   const enviar = (msg: object) => web.current?.injectJavaScript(`window.enrenta && window.enrenta.recibir(${JSON.stringify(msg)}); true;`);
 
   // Lo que se dibuja: se manda de nuevo cada vez que cambia.
-  const estado = JSON.stringify({ marcadores, activo, lugar, pin, editable: !!onPin, margen });
+  const estado = JSON.stringify({
+    marcadores,
+    activo,
+    lugar,
+    pin,
+    editable: !!onPin,
+    margen,
+    encuadre: encuadre?.map((p) => ({ lat: p.lat, lng: p.lng })) ?? null,
+  });
   useEffect(() => {
     if (listo) enviar({ t: "estado", ...JSON.parse(estado) });
   }, [estado, listo]);
 
   useImperativeHandle(ref, () => ({ encuadrar: () => enviar({ t: "encuadrar", animado: true }) }));
 
-  // Vuela hasta el lugar o la compañía elegida, sin cambiar el zoom.
+  // Vuela hasta el lugar, la compañía o la ciudad elegida (sin cambiar el zoom, salvo que venga uno).
   useEffect(() => {
-    if (listo && foco) enviar({ t: "volar", lat: foco.lat, lng: foco.lng });
-  }, [foco?.lat, foco?.lng, listo]); // eslint-disable-line react-hooks/exhaustive-deps
+    if (listo && foco) enviar({ t: "volar", lat: foco.lat, lng: foco.lng, zoom: foco.zoom });
+  }, [foco?.lat, foco?.lng, foco?.zoom, listo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function alRecibir(e: WebViewMessageEvent) {
     let m: Aviso;
@@ -103,7 +113,7 @@ export function Mapa({
 
   // Zoom inicial a partir de cuánto se quiere ver (en grados) alrededor del centro.
   const zoom = Math.max(3, Math.min(17, Math.log2(360 / Math.max(delta, 0.002))));
-  const html = HTML_MAPA.replace("__INICIO__", JSON.stringify({ lat: centro.lat, lng: centro.lng, zoom }));
+  const html = HTML_MAPA.replace("__INICIO__", JSON.stringify({ lat: centro.lat, lng: centro.lng, zoom, limites: LIMITES }));
   // El HTML se arma una sola vez (si cambiara, el mapa se recargaría).
   const [fuente] = useState(() => ({ html, baseUrl: "https://enrenta.co/" }));
 
