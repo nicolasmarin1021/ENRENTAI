@@ -133,8 +133,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .logo .l-letras, .logo .l-cara { fill: currentColor; }
 .logo .l-cable, .simbolo .l-cable { fill: none; stroke: var(--accent); }
 .logo .l-hueco { fill: var(--surface); }
+.logo .l-show-s { fill: none; stroke: var(--surface); }
 .logo .l-funda { fill: #9EA3AD; }
-.brand-logo { height: 40px; width: auto; }
+.brand-logo { height: 48px; width: auto; }
 .brand-sub { padding-left: 12px; border-left: 1px solid var(--line-strong); font-size: 12.5px; line-height: 1.3; color: var(--muted); max-width: 130px; }
 
 .site-main { flex: 1; padding-block: 28px 40px; }
@@ -671,7 +672,7 @@ a.foto { display: block; }
   .lg-only, .brand-sub { display: none; }
   .hdr-row { column-gap: 6px; padding-block: 10px 4px; }
   .brand { gap: 8px; }
-  .brand-logo { height: 32px; }
+  .brand-logo { height: 38px; }
   .role a { padding: 7px 9px; }
   .acct-btn { padding: 3px; }
   .acct-btn.out { padding: 6px 11px; }
@@ -1029,7 +1030,7 @@ a.foto { display: block; }
 @media (max-width: 420px) {
   .hdr-row { column-gap: 4px; }
   .brand { gap: 4px; }
-  .brand-logo { height: 26px; }
+  .brand-logo { height: 31px; }
   .beta { padding: 2px 5px; font-size: 9px; letter-spacing: .04em; }
   .role a { padding: 7px 7px; }
 }

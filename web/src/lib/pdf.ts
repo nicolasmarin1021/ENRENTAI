@@ -43,7 +43,8 @@ const SUAVE: [number, number, number] = [90, 96, 114];
 const LINEA: [number, number, number] = [217, 221, 232];
 const FONDO: [number, number, number] = [243, 245, 251];
 
-// Logo completo en vectores (el mismo dibujo de /public/marca/enrenta-logo.svg).
+// Logo completo en vectores (el dibujo de /public/marca/enrenta-logo.svg con el plug corrido
+// y la etiqueta «SHOW», como /public/marca/enrenta-show-logo.svg).
 // x, y: esquina superior izquierda de las letras; alto: alto de las mayúsculas en mm.
 function dibujarLogo(doc: jsPDF, x: number, y: number, alto: number) {
   const s = alto / 100;
@@ -89,7 +90,7 @@ function dibujarLogo(doc: jsPDF, x: number, y: number, alto: number) {
     doc.moveTo(R(49.3), Y(46.6));
     doc.lineTo(R(64), Y(88));
     doc.curveTo(R(70.6), Y(106.67), R(79.27), Y(116), R(90), Y(116));
-    doc.lineTo(R(318), Y(116));
+    doc.lineTo(R(188), Y(116));
     doc.stroke();
   };
   doc.setLineCap("round");
@@ -121,22 +122,79 @@ function dibujarLogo(doc: jsPDF, x: number, y: number, alto: number) {
   // Plug XLR macho al final del cable.
   doc.setLineWidth(1.2 * s);
   doc.setFillColor(42, 44, 51);
-  poligono([312, 111.1, 326, 109.5, 326, 122.5, 312, 120.9], 144);
+  poligono([182, 111.1, 196, 109.5, 196, 122.5, 182, 120.9], 144);
   doc.fillStroke();
-  doc.roundedRect(R(326), Y(107.5), 28 * s, 17 * s, 3.5 * s, 3.5 * s, "FD");
+  doc.roundedRect(R(196), Y(107.5), 28 * s, 17 * s, 3.5 * s, 3.5 * s, "FD");
   doc.setDrawColor(138, 143, 154);
-  doc.moveTo(R(332), Y(112));
-  doc.lineTo(R(335), Y(116));
-  doc.lineTo(R(338), Y(112));
+  doc.moveTo(R(202), Y(112));
+  doc.lineTo(R(205), Y(116));
+  doc.lineTo(R(208), Y(112));
   doc.stroke();
   doc.setDrawColor(...TINTA);
   doc.setFillColor(201, 204, 211);
-  doc.roundedRect(R(354), Y(109), 12 * s, 14 * s, 2 * s, 2 * s, "FD");
+  doc.roundedRect(R(224), Y(109), 12 * s, 14 * s, 2 * s, 2 * s, "FD");
   doc.setFillColor(107, 111, 122);
-  doc.roundedRect(R(358), Y(114.5), 5.5 * s, 3 * s, 1 * s, 1 * s, "F");
+  doc.roundedRect(R(228), Y(114.5), 5.5 * s, 3 * s, 1 * s, 1 * s, "F");
   doc.setLineWidth(1 * s);
   doc.setFillColor(158, 163, 173);
-  doc.roundedRect(R(366), Y(111.5), 3 * s, 9 * s, 1 * s, 1 * s, "FD");
+  doc.roundedRect(R(236), Y(111.5), 3 * s, 9 * s, 1 * s, 1 * s, "FD");
+
+  // Etiqueta «SHOW» donde entra el plug (como en brand.tsx): se dibuja derecha y se inclina 12°.
+  // Coordenadas locales: línea base del texto en y = 0, letras de y = -30 a 0.
+  const T = Math.tan((12 * Math.PI) / 180);
+  const SX = (u: number, v: number) => X(373.5 + u - T * v);
+  const SY = (v: number) => Y(144 + v);
+  const camino = (ops: [string, ...number[]][]) => {
+    let px = 0;
+    let py = 0;
+    for (const [c, ...n] of ops) {
+      if (c === "M" || c === "L") {
+        if (c === "M") doc.moveTo(SX(n[0], n[1]), SY(n[1]));
+        else doc.lineTo(SX(n[0], n[1]), SY(n[1]));
+        [px, py] = n;
+      } else if (c === "Q") {
+        // Curva cuadrática pasada a cúbica (jsPDF solo dibuja cúbicas).
+        const [qx, qy, x2, y2] = n;
+        const c1x = px + ((qx - px) * 2) / 3;
+        const c1y = py + ((qy - py) * 2) / 3;
+        const c2x = x2 + ((qx - x2) * 2) / 3;
+        const c2y = y2 + ((qy - y2) * 2) / 3;
+        doc.curveTo(SX(c1x, c1y), SY(c1y), SX(c2x, c2y), SY(c2y), SX(x2, y2), SY(y2));
+        [px, py] = [x2, y2];
+      } else doc.close();
+    }
+  };
+  doc.setFillColor(...TINTA);
+  camino([
+    ["M", 10, -38], ["L", 140, -38], ["Q", 150, -38, 150, -28], ["L", 150, -2], ["Q", 150, 8, 140, 8],
+    ["L", 10, 8], ["Q", 0, 8, 0, -2], ["L", 0, -28], ["Q", 0, -38, 10, -38], ["Z"],
+  ]);
+  doc.fill();
+  doc.setFillColor(255, 255, 255);
+  camino([
+    // H
+    ["M", 42, -30], ["L", 49.5, -30], ["L", 49.5, -18.75], ["L", 58.5, -18.75], ["L", 58.5, -30], ["L", 66, -30],
+    ["L", 66, 0], ["L", 58.5, 0], ["L", 58.5, -11.25], ["L", 49.5, -11.25], ["L", 49.5, 0], ["L", 42, 0], ["Z"],
+    // O (contorno y hueco)
+    ["M", 79, -30], ["L", 87, -30], ["Q", 96, -30, 96, -21], ["L", 96, -9], ["Q", 96, 0, 87, 0], ["L", 79, 0],
+    ["Q", 70, 0, 70, -9], ["L", 70, -21], ["Q", 70, -30, 79, -30], ["Z"],
+    ["M", 80, -22.5], ["Q", 77.5, -22.5, 77.5, -20], ["L", 77.5, -10], ["Q", 77.5, -7.5, 80, -7.5], ["L", 86, -7.5],
+    ["Q", 88.5, -7.5, 88.5, -10], ["L", 88.5, -20], ["Q", 88.5, -22.5, 86, -22.5], ["Z"],
+    // W
+    ["M", 100, -30], ["L", 108, -30], ["L", 111, -17.143], ["L", 114, -30], ["L", 122, -30], ["L", 125, -17.143],
+    ["L", 128, -30], ["L", 136, -30], ["L", 129, 0], ["L", 121, 0], ["L", 118, -12.857], ["L", 115, 0], ["L", 107, 0], ["Z"],
+  ]);
+  doc.fillEvenOdd();
+  // S (trazo)
+  doc.setDrawColor(255, 255, 255);
+  doc.setLineCap("butt");
+  doc.setLineJoin("miter");
+  doc.setLineWidth(7.5 * s);
+  camino([
+    ["M", 38, -26.25], ["L", 23.5, -26.25], ["Q", 17.75, -26.25, 17.75, -20.625], ["Q", 17.75, -15, 23.5, -15],
+    ["L", 28.5, -15], ["Q", 34.25, -15, 34.25, -9.375], ["Q", 34.25, -3.75, 28.5, -3.75], ["L", 14, -3.75],
+  ]);
+  doc.stroke();
 
   // Volver a los valores por defecto para el resto del documento.
   doc.setLineCap("butt");
@@ -198,7 +256,7 @@ export function generarPDF(d: DatosDoc): jsPDF {
   doc.rect(0, 0, W, 4, "F");
   y = 18;
   dibujarLogo(doc, M, 11, 6.4);
-  texto("Renta de audio y RF · Medellín", M, y + 6, { size: 9, color: SUAVE });
+  texto("Renta de audio y RF · Medellín", M, y + 7.5, { size: 9, color: SUAVE });
   texto(TITULOS[d.tipo], W - M, y - 2, { size: 12, bold: true, color: ACENTO, align: "right" });
   texto(`N.º ${d.numero}`, W - M, y + 4, { size: 10, bold: true, align: "right" });
   texto(`Emitido: ${fecha(d.emitido)}`, W - M, y + 9, { size: 8.5, color: SUAVE, align: "right" });

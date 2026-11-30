@@ -4,9 +4,20 @@
 
 // Recorrido del cable de la R: el aro alrededor del conector y el palo doblado en U.
 const ARO_Y_PALO = "M5.1 26 A26.9 26.9 0 1 1 58.9 26 A26.9 26.9 0 1 1 5.1 26 M5.1 26 V91.5 A4.2 4.2 0 0 0 13.5 91.5 V45";
-// Pata que se vuelve cable bajo «ENTA» (logo) o que termina en la base (símbolo).
-const PATA_CABLE = " M49.3 46.6 L64 88 Q73.9 116 90 116 H318";
+// Pata que se vuelve cable bajo «EN» (logo) o que termina en la base (símbolo).
+const PATA_CABLE = " M49.3 46.6 L64 88 Q73.9 116 90 116 H188";
 const PATA_CORTA = " M49.3 46.6 L66.5 95.1";
+
+// Etiqueta «SHOW» donde entra el plug: se dibuja derecha y se inclina con skewX (cursiva).
+// Coordenadas locales: la línea base del texto en y = 0 y las letras de y = -30 a 0.
+const SHOW_POS = "translate(373.5 144) skewX(-12)";
+// La S va como trazo; H, O (con hueco) y W, como relleno.
+const SHOW_S = "M38 -26.25 H23.5 Q17.75 -26.25 17.75 -20.625 Q17.75 -15 23.5 -15 H28.5 Q34.25 -15 34.25 -9.375 Q34.25 -3.75 28.5 -3.75 H14";
+const SHOW_LETRAS =
+  "M42 -30 h7.5 v11.25 h9 V-30 h7.5 V0 h-7.5 v-11.25 h-9 V0 H42 Z " +
+  "M79 -30 H87 Q96 -30 96 -21 V-9 Q96 0 87 0 H79 Q70 0 70 -9 V-21 Q70 -30 79 -30 Z " +
+  "M80 -22.5 Q77.5 -22.5 77.5 -20 V-10 Q77.5 -7.5 80 -7.5 H86 Q88.5 -7.5 88.5 -10 V-20 Q88.5 -22.5 86 -22.5 Z " +
+  "M100 -30 H108 L111 -17.143 L114 -30 H122 L125 -17.143 L128 -30 H136 L129 0 H121 L118 -12.857 L115 0 H107 Z";
 
 // Letras E N · E N T A dibujadas a medida (la R va aparte).
 function Letras() {
@@ -39,7 +50,7 @@ function Letras() {
 // Toma los colores del tema: letras y conector en tinta, cable en el acento.
 export function Logo({ className = "" }: { className?: string }) {
   return (
-    <svg className={`logo ${className}`} viewBox="-2 -16 518 144" aria-hidden="true" focusable="false">
+    <svg className={`logo ${className}`} viewBox="-2 -16 536 172" aria-hidden="true" focusable="false">
       <Letras />
       <g transform="translate(144 0)">
         <path className="l-cable" d={ARO_Y_PALO + PATA_CABLE} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
@@ -47,9 +58,14 @@ export function Logo({ className = "" }: { className?: string }) {
         <circle className="l-hueco" cx="24.5" cy="21.8" r="3.6" />
         <circle className="l-hueco" cx="39.5" cy="21.8" r="3.6" />
         <circle className="l-hueco" cx="32" cy="35.2" r="3.6" />
-        <polygon className="l-cara" points="312,111.5 326,109.5 326,122.5 312,120.5" />
-        <rect className="l-cara" x="326" y="107.5" width="28" height="17" rx="3.5" />
-        <rect className="l-funda" x="354" y="109" width="15" height="14" rx="2" />
+        <polygon className="l-cara" points="182,111.5 196,109.5 196,122.5 182,120.5" />
+        <rect className="l-cara" x="196" y="107.5" width="28" height="17" rx="3.5" />
+        <rect className="l-funda" x="224" y="109" width="15" height="14" rx="2" />
+      </g>
+      <g transform={SHOW_POS}>
+        <rect className="l-cara" x="0" y="-38" width="150" height="46" rx="10" />
+        <path className="l-show-s" d={SHOW_S} strokeWidth={7.5} />
+        <path className="l-hueco" d={SHOW_LETRAS} fillRule="evenodd" />
       </g>
     </svg>
   );
