@@ -7,7 +7,7 @@ import type { Modo } from "@/lib/sesion";
 import { Boton, Texto } from "@/ui/base";
 import { Fondo } from "@/ui/fondo";
 import { Icono, IconoCategoria } from "@/ui/iconos";
-import { Logo, Simbolo } from "@/ui/marca";
+import { EtiquetaShow, Logo, Simbolo } from "@/ui/marca";
 import { tramo, useBucle } from "@/ui/movimiento";
 import { color, fuente, margen, radio } from "@/tema";
 import { Companias } from "./inicio/companias";
@@ -109,7 +109,7 @@ export function Bienvenida({ onElegir }: { onElegir: (m: Modo) => void }) {
             </View>
           </View>
           <Text style={[estilos.titulo, width < 360 && { fontSize: 30, lineHeight: 35 }]}>
-            ¿Qué te trae a <Text style={{ color: color.acento }}>ENRENTA</Text>?
+            ¿Qué te trae a <Text style={{ color: color.acento }}>ENRENTA</Text> <EtiquetaShow tam={width < 360 ? 30 : 34} />?
           </Text>
           <Texto style={estilos.lead}>Renta y ofrece equipos para espectáculos en Medellín.</Texto>
         </Animated.View>

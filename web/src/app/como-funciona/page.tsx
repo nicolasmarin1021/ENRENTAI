@@ -1,3 +1,4 @@
+import { Show } from "@/components/brand";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { VieneFull } from "@/components/inicio/viene-full";
@@ -53,6 +54,7 @@ export default function ComoFunciona() {
         <span className="beta">BETA</span>
         <h1 className="title-xl">
           Cómo funciona <em>ENRENTA</em>
+          <Show />
         </h1>
         <p className="lead">
           Conectamos a quien necesita equipos para un show con las compañías que los rentan en Medellín.

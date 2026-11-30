@@ -71,6 +71,21 @@ export function Logo({ className = "" }: { className?: string }) {
   );
 }
 
+// Etiqueta «SHOW» sola (la misma del logo), para ir al lado de «ENRENTA» en los títulos.
+// Mide 0,66 del tamaño de la letra y se apoya en la línea del texto; toma el color del título.
+// `oscuro`: para títulos claros sobre fondo oscuro (las letras van en tinta).
+export function Show({ oscuro = false }: { oscuro?: boolean }) {
+  return (
+    <svg className={`show-tag${oscuro ? " oscuro" : ""}`} viewBox="-2 -38 161 46" role="img" aria-label="SHOW">
+      <g transform="skewX(-12)">
+        <rect className="st-pill" x="0" y="-38" width="150" height="46" rx="10" />
+        <path className="st-s" d={SHOW_S} strokeWidth={7.5} />
+        <path className="st-letra" d={SHOW_LETRAS} fillRule="evenodd" />
+      </g>
+    </svg>
+  );
+}
+
 // Símbolo: la R sola, con todos sus detalles (contorno, conector y seguro).
 export function Simbolo({ size = 64, className = "" }: { size?: number; className?: string }) {
   return (

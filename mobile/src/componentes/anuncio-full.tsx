@@ -8,7 +8,7 @@ import { NOVEDADES_FULL } from "@/lib/novedades";
 import { Boton, Texto } from "@/ui/base";
 import { Cable, Fondo } from "@/ui/fondo";
 import { Icono } from "@/ui/iconos";
-import { Simbolo } from "@/ui/marca";
+import { EtiquetaShow, Simbolo } from "@/ui/marca";
 import { Aparece, tramo, useAparecer, useBucle } from "@/ui/movimiento";
 import { color, fuente, radio } from "@/tema";
 import { VINETAS } from "./vinetas";
@@ -119,7 +119,8 @@ export function Panel({ onCerrar }: { onCerrar: () => void }) {
                   <Text style={e.pillTexto}>PRÓXIMAMENTE</Text>
                 </View>
                 <Text style={e.titulo} accessibilityRole="header">
-                  Viene ENRENTA{"\n"}
+                  Viene ENRENTA <EtiquetaShow tam={30} fondo="#FFFFFF" letra={color.tinta} />
+                  {"\n"}
                   <Text style={{ color: "#C9B8FF" }}>completa</Text>
                 </Text>
               </View>

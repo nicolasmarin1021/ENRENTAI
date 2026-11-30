@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import { Simbolo } from "@/components/brand";
+import { Show, Simbolo } from "@/components/brand";
 import { Companias } from "@/components/inicio/companias";
 import { DemoPasos } from "@/components/inicio/demo-pasos";
 import { mono } from "@/components/inicio/fuente";
@@ -57,7 +57,8 @@ export default function Inicio() {
             <i aria-hidden="true" />
           </span>
           <h1 className={`title-xl ${styles.titulo} ${styles.entra}`} style={retraso(0.1)}>
-            ¿Qué te trae a <em>ENRENTA</em>?
+            ¿Qué te trae a <em>ENRENTA</em>
+            <Show />?
           </h1>
           <p className={`lead ${styles.entra}`} style={retraso(0.2)}>
             Renta y ofrece equipos de audio y RF para shows en Medellín.

@@ -71,6 +71,21 @@ export function Logo({ alto = 26, tinta = color.tinta }: { alto?: number; tinta?
   );
 }
 
+// Etiqueta «SHOW» sola (la misma del logo), para ir al lado de «ENRENTA» dentro de un título.
+// `tam` es el tamaño de la letra del título; mide 0,66 de eso. En fondos oscuros: fondo blanco y letra tinta.
+export function EtiquetaShow({ tam, fondo = color.tinta, letra = color.superficie }: { tam: number; fondo?: string; letra?: string }) {
+  const alto = tam * 0.66;
+  return (
+    <Svg width={(alto * 161) / 46} height={alto} viewBox="-2 -38 161 46" accessibilityLabel="SHOW">
+      <G transform="skewX(-12)">
+        <Rect x="0" y="-38" width="150" height="46" rx="10" fill={fondo} />
+        <Path d={SHOW_S} fill="none" stroke={letra} strokeWidth={7.5} />
+        <Path d={SHOW_LETRAS} fill={letra} fillRule="evenodd" />
+      </G>
+    </Svg>
+  );
+}
+
 // Símbolo: la R sola, con todos sus detalles (contorno, conector y seguro).
 export function Simbolo({ tam = 64 }: { tam?: number }) {
   return (

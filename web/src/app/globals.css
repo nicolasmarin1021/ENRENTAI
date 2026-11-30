@@ -134,6 +134,13 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .logo .l-cable, .simbolo .l-cable { fill: none; stroke: var(--accent); }
 .logo .l-hueco { fill: var(--surface); }
 .logo .l-show-s { fill: none; stroke: var(--surface); }
+/* Etiqueta «SHOW» al lado de ENRENTA en los títulos (brand.tsx · Show). */
+.show-tag { display: inline-block; height: .66em; width: auto; margin-left: .2em; vertical-align: baseline; overflow: visible; }
+.show-tag .st-pill { fill: currentColor; }
+.show-tag .st-letra { fill: var(--surface); }
+.show-tag .st-s { fill: none; stroke: var(--surface); }
+.show-tag.oscuro .st-letra { fill: #1E2230; }
+.show-tag.oscuro .st-s { stroke: #1E2230; }
 .logo .l-funda { fill: #9EA3AD; }
 .brand-logo { height: 48px; width: auto; }
 .brand-sub { padding-left: 12px; border-left: 1px solid var(--line-strong); font-size: 12.5px; line-height: 1.3; color: var(--muted); max-width: 130px; }

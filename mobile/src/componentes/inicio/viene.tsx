@@ -4,6 +4,7 @@ import { abrirAnuncio } from "@/componentes/anuncio-full";
 import { NOVEDADES_FULL } from "@/lib/novedades";
 import { Boton } from "@/ui/base";
 import { Fondo } from "@/ui/fondo";
+import { EtiquetaShow } from "@/ui/marca";
 import { Aparece, tramo, useBucle } from "@/ui/movimiento";
 import { color, fuente, radio } from "@/tema";
 
@@ -46,7 +47,8 @@ export function VieneCompleta() {
         <Text style={e.pillTexto}>PRÓXIMAMENTE</Text>
       </View>
       <Text style={e.titulo}>
-        Viene ENRENTA <Text style={{ color: "#C9B8FF" }}>completa</Text>
+        Viene ENRENTA <EtiquetaShow tam={30} fondo="#FFFFFF" letra={color.tinta} />{" "}
+        <Text style={{ color: "#C9B8FF" }}>completa</Text>
       </Text>
       <Text style={e.texto}>Pagas en ENRENTA, el equipo sale y vuelve con fotos y, si algo falla, te respaldamos.</Text>
       <View style={e.prueba}>

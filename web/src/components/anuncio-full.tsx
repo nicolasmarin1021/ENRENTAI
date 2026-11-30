@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
-import { Simbolo } from "./brand";
+import { Show, Simbolo } from "./brand";
 import { ListaNovedades } from "./novedades";
 
 // Anuncio de la BETA: muestra lo que trae ENRENTA completa.
@@ -57,7 +57,8 @@ export function AnuncioFull() {
             Próximamente
           </span>
           <h2 id="anuncio-titulo">
-            Viene ENRENTA <span>completa</span>
+            Viene ENRENTA
+            <Show oscuro /> <span>completa</span>
           </h2>
           <p>
             Estamos terminando la versión que cuida cada renta de principio a fin: pagas en ENRENTA, el equipo sale y vuelve

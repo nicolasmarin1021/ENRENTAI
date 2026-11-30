@@ -1,4 +1,5 @@
 import { AbrirAnuncio } from "@/components/anuncio-full";
+import { Show } from "@/components/brand";
 import { NOVEDADES_FULL } from "@/lib/novedades";
 import { Ico, v } from "./piezas";
 import s from "./inicio.module.css";
@@ -16,7 +17,8 @@ export function VieneFull() {
               Próximamente
             </span>
             <h2 id="inicio-viene">
-              Viene ENRENTA <span>completa</span>
+              Viene ENRENTA
+              <Show oscuro /> <span>completa</span>
             </h2>
             <p>Pagas en ENRENTA, el equipo sale y vuelve con fotos y, si algo falla, te respaldamos.</p>
             <span className={s.prueba}>

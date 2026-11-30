@@ -5,6 +5,7 @@ import { VieneCompleta } from "@/componentes/inicio/viene";
 import { useSesion } from "@/lib/sesion";
 import { Boton, Tarjeta, Texto } from "@/ui/base";
 import { Icono, IconoCategoria } from "@/ui/iconos";
+import { EtiquetaShow } from "@/ui/marca";
 import { Aparece } from "@/ui/movimiento";
 import { color, fuente, margen, radio } from "@/tema";
 
@@ -68,7 +69,7 @@ export default function ComoFunciona() {
     >
       <Aparece retraso={0} style={{ gap: 12 }}>
         <Text style={e.titulo}>
-          Cómo funciona <Text style={{ color: color.acento }}>ENRENTA</Text>
+          Cómo funciona <Text style={{ color: color.acento }}>ENRENTA</Text> <EtiquetaShow tam={32} />
         </Text>
         <Texto style={{ fontSize: 16.5, lineHeight: 24 }} tono={color.suave}>
           Conectamos a quien necesita equipos para un show con las compañías que los rentan en Medellín.
