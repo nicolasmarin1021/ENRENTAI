@@ -5,6 +5,7 @@ import { TarjetaFlujo } from "@/components/entregas/tarjeta-flujo";
 import { SELECT_RESERVA, TarjetaReserva, type ReservaFila } from "@/components/tarjeta-reserva";
 import type { Lado } from "@/lib/entregas";
 import { cargarFlujos } from "@/lib/entregas-servidor";
+import { perfilDeSolicitud } from "@/lib/perfil";
 import { getSesion } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 
@@ -54,7 +55,11 @@ async function Contenido({ params, searchParams }: Pick<PageProps<"/reservas/[id
     lado === "cliente" ? { href: "/necesito/entregas", texto: "Mis entregas" } : { href: "/tengo/reservas", texto: "Entregas" };
 
   const conEntregas = ["confirmada", "en_curso", "completada"].includes(reserva.estado);
-  const datos = conEntregas ? await cargarFlujos(lado, { reserva: reserva.id }) : null;
+  const [datos, perfil] = await Promise.all([
+    conEntregas ? cargarFlujos(lado, { reserva: reserva.id }) : null,
+    // La compañía ve el perfil de quien pidió (SQL 0010 a 0012).
+    lado === "compania" ? perfilDeSolicitud(supabase, reserva.id) : null,
+  ]);
   const flujo = datos?.ok ? [...datos.activos, ...datos.cerrados][0] : undefined;
 
   return (
@@ -62,7 +67,7 @@ async function Contenido({ params, searchParams }: Pick<PageProps<"/reservas/[id
       <Link href={volver.href} className="back-link">
         ← {volver.texto}
       </Link>
-      <TarjetaReserva r={reserva} vista={lado} />
+      <TarjetaReserva r={reserva} vista={lado} perfil={perfil} />
       {datos && !datos.ok && <p className="form-err">{datos.mensaje}</p>}
       {flujo && (
         <>

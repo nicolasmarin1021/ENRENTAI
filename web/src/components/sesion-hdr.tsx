@@ -1,3 +1,4 @@
+import { urlAvatar } from "@/lib/perfil";
 import { getSesion, iniciales } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 import { Navegacion, type DatosNav } from "./navegacion";
@@ -11,7 +12,7 @@ export async function SesionHdr() {
   if (!s) {
     return (
       <Navegacion
-        datos={{ conSesion: false, nombre: "", correo: "", iniciales: "", admin: false, compania: null, conteos: SIN_CONTEOS }}
+        datos={{ conSesion: false, nombre: "", correo: "", iniciales: "", foto: null, admin: false, compania: null, conteos: SIN_CONTEOS }}
       />
     );
   }
@@ -33,6 +34,7 @@ export async function SesionHdr() {
         nombre: s.nombre,
         correo: s.correo,
         iniciales: iniciales(s.nombre || s.correo),
+        foto: s.foto ? urlAvatar(s.foto) : null,
         admin: s.admin,
         compania: s.compania ? { nombre: s.compania.nombre, iniciales: iniciales(s.compania.nombre) } : null,
         conteos: { misReservas, porResponder },

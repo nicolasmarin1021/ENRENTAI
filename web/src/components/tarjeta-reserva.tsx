@@ -1,6 +1,7 @@
 import { ESTADOS_RESERVA } from "@/lib/cobro";
 import { negociacionDemorada, porVolver, queSigueCliente, queSigueCompania } from "@/lib/flujo";
 import { fechaCO, pesos, rangoCO } from "@/lib/medellin";
+import { lineaTrabajo, plural, promedioCorto, type PerfilCliente } from "@/lib/perfil";
 import {
   AccionesNegociacion,
   AccionesRentado,
@@ -13,6 +14,7 @@ import { CancelarReserva } from "./acciones-reserva";
 import { BotonPDF } from "./boton-pdf";
 import { BotonPreguntar } from "./boton-preguntar";
 import { LineaRenta } from "./flujo-renta";
+import { Avatar, TarjetaPerfil } from "./perfil-cliente";
 import { CalificarCompania } from "./resenas";
 
 export type ReservaFila = {
@@ -65,14 +67,17 @@ export function TarjetaReserva({
   vista,
   resena = null,
   calificacion = null,
-  identidadVerificada = false,
+  perfil = null,
 }: {
   r: ReservaFila;
   vista: "cliente" | "compania";
   resena?: { estrellas: number; comentario: string | null } | null; // la reseña del cliente, si ya calificó
   calificacion?: CalificacionInicial; // la que la compañía le dejó al cliente (SQL 0011)
-  identidadVerificada?: boolean; // un admin revisó la cédula de quien pidió (SQL 0012)
+  perfil?: PerfilCliente | null; // el perfil de quien pidió, para la compañía (SQL 0010 a 0012)
 }) {
+  const nombreCliente = perfil?.nombre || r.cliente_nombre || "Cliente";
+  const trabajo = lineaTrabajo(perfil);
+  const resumen = perfil?.calificacion;
   const ahora = new Date().getTime(); // (Date.now no se permite al dibujar)
   const atrasada = porVolver(r, ahora);
   const salio = Date.parse(r.entrega) <= ahora;
@@ -116,8 +121,25 @@ export function TarjetaReserva({
           {vista === "compania" ? (
             <>
               <span className="lbl">Cliente</span>
-              <b>{r.cliente_nombre || "Cliente"}</b>
-              {identidadVerificada && <span className="ok-txt fine">✓ Identidad verificada</span>}
+              {perfil ? (
+                <div className="bk-cliente">
+                  <Avatar nombre={nombreCliente} foto={perfil.foto} tam={40} />
+                  <div>
+                    <b>{nombreCliente}</b>
+                    {trabajo && <span className="trabajo">{trabajo}</span>}
+                  </div>
+                </div>
+              ) : (
+                <b>{nombreCliente}</b>
+              )}
+              {perfil?.identidad_verificada && <span className="ok-txt fine">✓ Identidad verificada</span>}
+              {/* Lo que dicen otras compañías de este cliente */}
+              {resumen && resumen.total > 0 && (
+                <span className="fine">
+                  <b className="estrellas-txt">★ {promedioCorto(resumen.promedio)}</b> · {plural(resumen.total, "calificación", "calificaciones")}
+                  {resumen.problemas > 0 && <span className="mal-txt"> · ⚠ {plural(resumen.problemas, "reporte", "reportes")}</span>}
+                </span>
+              )}
               {r.distancia_km !== null && <span className="fine">a {km(r.distancia_km)} de tu bodega</span>}
             </>
           ) : (
@@ -152,6 +174,13 @@ export function TarjetaReserva({
       </div>
 
       {r.nota && <p className="bk-note">“{r.nota}”</p>}
+      {/* Para saber a quién le rentas: su perfil y lo que dicen otras compañías (como en la app). */}
+      {vista === "compania" && perfil && (
+        <details className="bk-perfil">
+          <summary>Ver el perfil de {nombreCliente.split(" ")[0]}</summary>
+          <TarjetaPerfil p={perfil} />
+        </details>
+      )}
       {["rechazada", "no_concretada"].includes(r.estado) && r.motivo_rechazo && <p className="bk-note">Motivo: {r.motivo_rechazo}</p>}
       <footer className="bk-ft">
         <details>

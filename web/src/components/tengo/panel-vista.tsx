@@ -12,6 +12,7 @@ import { ESTADOS_RESERVA } from "@/lib/cobro";
 import { esRentada, finOcupacion, negociacionDemorada, porVolver, type Paso } from "@/lib/flujo";
 import type { CalificacionCliente } from "@/lib/flujo-servidor";
 import { agruparPorDia, pesos, rangoCO } from "@/lib/medellin";
+import type { PerfilCliente } from "@/lib/perfil";
 import { promedioTexto, type Resena } from "@/lib/resenas";
 
 export type CompaniaPanel = {
@@ -39,7 +40,7 @@ export function PanelVista({
   equipos,
   bloqueos,
   resenas,
-  verificados = [],
+  perfiles = {},
   calificadas = null,
   faltaSql = "",
   paso = null,
@@ -49,7 +50,7 @@ export function PanelVista({
   equipos: { id: string; unidades: number }[];
   bloqueos: BloqueoPanel[];
   resenas: Resena[];
-  verificados?: string[]; // solicitudes cuyo cliente tiene la identidad verificada
+  perfiles?: Record<string, PerfilCliente>; // el perfil de quien pidió, por id de solicitud
   calificadas?: Map<string, CalificacionCliente> | null; // null = falta el SQL 0011
   faltaSql?: string; // aviso si falta el SQL 0015 o 0016
   paso?: Paso | null; // el paso que se abre (?paso=1); si no, el primero con algo por hacer
@@ -89,7 +90,7 @@ export function PanelVista({
       key={r.id}
       r={r}
       vista="compania"
-      identidadVerificada={verificados.includes(r.id)}
+      perfil={perfiles[r.id] ?? null}
       calificacion={calificadas?.get(r.id) ?? null}
     />
   );

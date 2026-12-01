@@ -5,13 +5,14 @@ import type { ReservaFila } from "@/components/tarjeta-reserva";
 import { PanelVista, type BloqueoPanel } from "@/components/tengo/panel-vista";
 import { esRentada, type Paso } from "@/lib/flujo";
 import { calificacionesDeCompania, leerReservas } from "@/lib/flujo-servidor";
+import { perfilDeSolicitud, type PerfilCliente } from "@/lib/perfil";
 import { SELECT_RESENA, type Resena } from "@/lib/resenas";
 import { getSesion } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Panel" };
 
-// Las solicitudes que siguen en el flujo (para buscar si el cliente tiene la identidad verificada).
+// Las solicitudes que siguen en el flujo (para mostrar el perfil de quien pidió).
 const enCurso = (r: ReservaFila) => ["pendiente", "aceptada", "completada"].includes(r.estado) || esRentada(r);
 
 export default function Panel({ searchParams }: PageProps<"/tengo/panel">) {
@@ -56,15 +57,12 @@ async function Contenido({ searchParams }: Pick<PageProps<"/tengo/panel">, "sear
   ]);
   if (!c) return <p className="form-err">No pudimos cargar tu compañía. Recarga la página.</p>;
 
-  // Clientes con la identidad verificada (SQL 0012), solo de las solicitudes que siguen en el flujo.
+  // El perfil de quien pidió (foto, a qué se dedica, identidad verificada y lo que dicen otras
+  // compañías, SQL 0010 a 0012), solo de las solicitudes que siguen en el flujo, como en la app.
   const reservas = resRes.data;
-  const perfiles = await Promise.all(
-    reservas.filter(enCurso).map(async (r) => {
-      const { data } = await supabase.rpc("perfil_de_solicitud", { p_reserva: r.id });
-      return (data as { identidad_verificada?: boolean } | null)?.identidad_verificada ? r.id : null;
-    }),
-  );
-  const verificados = perfiles.filter((id): id is string => id !== null);
+  const pares = await Promise.all(reservas.filter(enCurso).map(async (r) => [r.id, await perfilDeSolicitud(supabase, r.id)] as const));
+  const perfiles: Record<string, PerfilCliente> = {};
+  for (const [id, p] of pares) if (p) perfiles[id] = p;
   const paso = Number(sp.paso);
 
   return (
@@ -74,7 +72,7 @@ async function Contenido({ searchParams }: Pick<PageProps<"/tengo/panel">, "sear
       equipos={(eqs ?? []) as { id: string; unidades: number }[]}
       bloqueos={(bloqRes.data ?? []) as BloqueoPanel[]}
       resenas={(rs ?? []) as Resena[]}
-      verificados={verificados}
+      perfiles={perfiles}
       calificadas={calificadas}
       faltaSql={resRes.faltaSql}
       paso={[0, 1, 2, 3].includes(paso) ? (paso as Paso) : null}

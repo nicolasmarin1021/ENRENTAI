@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BotonSalir, EntrarConClave, FormNombre } from "@/components/entrar";
+import { Avatar } from "@/components/perfil-cliente";
+import { completitud, leerMiPerfil } from "@/lib/perfil";
 import { getSesion } from "@/lib/sesion";
 import { supabaseConfigured } from "@/lib/supabase/config";
+import { createClient } from "@/lib/supabase/server";
 import { AVISOS_ENLACE } from "@/lib/enlace";
 
 export const metadata: Metadata = { title: "Necesito equipos" };
@@ -56,15 +59,37 @@ async function Entrada({ searchParams }: Pick<PageProps<"/necesito">, "searchPar
   }
 
   if (s) {
+    // Tu perfil, como la tarjeta de «Cuenta» en la app: foto, a qué te dedicas y qué tan completo va.
+    const { perfil } = await leerMiPerfil(await createClient(), s.id);
+    const porcentaje = completitud(perfil);
+    const linea = [perfil.ocupacion, perfil.empresa].filter(Boolean).join(" · ");
     return (
       <>
         <Titulo nombre={s.nombre} />
         <div className="card">
+          <Link href="/necesito/perfil" className="mi-perfil" aria-label="Editar tu perfil">
+            <Avatar nombre={perfil.nombre || s.nombre || s.correo} foto={perfil.foto} />
+            <div>
+              <b>{perfil.nombre || s.nombre || "Sin nombre"}</b>
+              <span className="fine">{linea || s.correo}</span>
+            </div>
+            <span className="link-btn" aria-hidden="true">Editar ›</span>
+          </Link>
+          {porcentaje < 100 && (
+            <Link href="/necesito/perfil" className="mi-perfil-completar">
+              <b>Completa tu perfil · {porcentaje}%</b>
+              <span className="perfil-barra" aria-hidden="true">
+                <i style={{ width: `${porcentaje}%` }} />
+              </span>
+              <span className="fine">Con foto, a qué te dedicas y dónde trabajas, las compañías confían más en ti.</span>
+            </Link>
+          )}
           <p className="muted">
             Entraste como <b>{s.correo}</b>.
           </p>
           <Link href="/explorar" className="btn primary lg block">Continuar</Link>
           <div className="row-actions">
+            <Link href="/necesito/perfil" className="link-btn">Mi perfil</Link>
             <Link href="/necesito/reservas" className="link-btn">Mis reservas</Link>
             <Link href="/nueva-clave?modo=necesito" className="link-btn">Cambiar contraseña</Link>
             <BotonSalir texto="Entrar con otro correo" />

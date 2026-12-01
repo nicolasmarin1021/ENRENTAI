@@ -12,6 +12,7 @@ export type DatosNav = {
   nombre: string;
   correo: string;
   iniciales: string;
+  foto: string | null; // URL de su foto de perfil, o null
   admin: boolean;
   compania: { nombre: string; iniciales: string } | null;
   conteos: {
@@ -147,6 +148,7 @@ function Cuenta({ datos, modo }: { datos: DatosNav; modo: "cliente" | "compania"
         { href: "/como-funciona", texto: "Cómo funciona la BETA" },
       ]
     : [
+        { href: "/necesito/perfil", texto: "Mi perfil" },
         { href: "/necesito/reservas", texto: "Mis solicitudes" },
         { href: "/necesito/chats", texto: "Mensajes" },
         { href: "/guardados", texto: "Guardados" },
@@ -166,7 +168,10 @@ function Cuenta({ datos, modo }: { datos: DatosNav; modo: "cliente" | "compania"
         aria-label={`${comoCompania ? "Tu compañía" : "Tu cuenta"}: ${titulo}`}
         onClick={() => setAbierto((a) => !a)}
       >
-        <span className="avatar sm" aria-hidden="true">{iniciales}</span>
+        <span className="avatar sm" aria-hidden="true">
+          {/* eslint-disable-next-line @next/next/no-img-element -- foto del bucket público "avatares" */}
+          {!comoCompania && datos.foto ? <img src={datos.foto} alt="" /> : iniciales}
+        </span>
         <span className="lg-only">{titulo}</span>
       </button>
       {abierto && (

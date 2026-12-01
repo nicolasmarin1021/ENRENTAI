@@ -1696,3 +1696,61 @@ a.foto { display: block; }
 @keyframes f-salta { from { scale: .85; } }
 @keyframes f-aparece { from { opacity: 0; translate: 0 6px; } }
 @keyframes f-llena { from { scale: 0 1; } }
+
+/* ---------- Perfil del cliente (components/perfil-cliente.tsx, perfil-editor.tsx y mis-calificaciones.tsx) ---------- */
+.avatar { overflow: hidden; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.perfil-ed { display: grid; gap: 18px; }
+.perfil-ed .title-lg + .muted { margin-top: 6px; }
+.perfil-avance { display: grid; gap: 6px; }
+.perfil-avance-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.perfil-avance-n { color: var(--accent); font-weight: 600; font-size: 14px; }
+.perfil-avance-hd .ok-txt { font-size: 14px; }
+.perfil-barra { height: 6px; border-radius: 3px; background: var(--line-strong); overflow: hidden; }
+.perfil-barra i { display: block; height: 100%; border-radius: 3px; background: var(--accent); transition: width .3s var(--m-sale, ease); }
+.perfil-barra.ok i { background: var(--ok); }
+.perfil-verif {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 14px;
+  padding: 14px 16px; background: var(--accent-soft); color: inherit; text-decoration: none; font-size: 22px;
+}
+.perfil-verif:hover { box-shadow: var(--shadow), 0 0 0 1px var(--line-strong); }
+.perfil-verif.ok { background: var(--ok-soft); }
+.perfil-verif-escudo svg { width: 24px; height: 24px; display: block; fill: none; stroke: var(--accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.perfil-verif.ok .perfil-verif-escudo svg { stroke: var(--ok); }
+.perfil-verif-txt { display: grid; gap: 2px; font-size: 15px; }
+.perfil-foto { justify-items: center; text-align: center; }
+.perfil-foto .verif-elegir { justify-self: center; }
+.perfil-previa { display: grid; gap: 8px; }
+.perfil-ed .resenas li > .btn, .perfil-previa .resenas li > .btn { justify-self: start; }
+.perfil-c { display: grid; gap: 12px; }
+.perfil-c-cab { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.perfil-c-cab > div { display: grid; gap: 2px; min-width: 0; }
+.perfil-c-cab b { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perfil-c-cab span:not(.avatar) { font-size: 14.5px; overflow-wrap: anywhere; }
+.perfil-c-cab .fine { font-size: 13px; }
+.perfil-c-desc { margin: 0; padding: 12px; border-radius: var(--r-sm); background: var(--surface-2); font-size: 15px; line-height: 1.45; overflow-wrap: anywhere; white-space: pre-line; }
+.perfil-c-datos { display: flex; flex-wrap: wrap; gap: 8px; }
+.perfil-c-datos a.tag { text-decoration: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.perfil-c-datos a.tag:hover { text-decoration: underline; }
+.perfil-c-calif { display: grid; gap: 10px; padding: 12px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
+.perfil-c-resumen { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.perfil-c-resumen b { font-size: 17px; font-weight: 700; }
+.perfil-c-resumen.grande b { font-size: 20px; }
+.perfil-c-resumen .fine { color: var(--ink); }
+.perfil-c-problema { justify-self: start; }
+
+/* El cliente en las solicitudes de la compañía y el acceso a «Tu perfil» */
+.bk-cliente { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.bk-cliente > div { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.bk-cliente .trabajo { color: var(--accent); font-weight: 500; font-size: 13px; }
+.bk-perfil { margin: 0 16px 14px; padding: 0 12px; border-radius: var(--r-sm); box-shadow: inset 0 0 0 1px var(--line); }
+.bk-perfil summary { cursor: pointer; padding-block: 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.bk-perfil[open] { padding-bottom: 12px; }
+.mi-perfil { display: flex; align-items: center; gap: 14px; color: inherit; text-decoration: none; }
+.mi-perfil > div { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.mi-perfil b { font-size: 17px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-perfil .fine { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-perfil-completar { display: grid; gap: 6px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--accent-soft); color: inherit; text-decoration: none; }
+.mi-perfil-completar b { font-size: 14px; }
+.mi-perfil-completar .perfil-barra { background: rgba(59, 91, 219, .18); }
+.mal-txt { color: var(--bad); font-weight: 600; }

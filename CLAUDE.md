@@ -68,7 +68,11 @@ El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y
   El inicio de la app (Bienvenida) es un abrebocas como la portada web: `mobile/src/componentes/inicio/`.
 - La web ya tiene, como la app: subpaneles Buscar equipos | Explorar (`/explorar?vista=explorar`, lista o mapa),
   Guardados (♡, en el navegador, `/guardados`) y la verificación de identidad (`/necesito/verificacion`,
-  `/tengo/verificacion`, revisión en `/admin/verificaciones`). Todavía no muestra el perfil del cliente ni sus calificaciones. También tiene Agendar, Generalidades (antes Tarifas),
+  `/tengo/verificacion`, revisión en `/admin/verificaciones`) y el perfil del cliente como en la app: `/necesito/perfil`
+  (foto en el bucket `avatares`, mismos campos y % de avance, su WhatsApp y «Lo que dicen las compañías» con respuesta),
+  acceso en `/necesito` y en el menú de la cuenta (que muestra la foto); datos en `lib/perfil.ts`, piezas en
+  `components/perfil-cliente.tsx`, `perfil-editor.tsx` y `mis-calificaciones.tsx`. La compañía ve el perfil y las
+  calificaciones del cliente en cada solicitud (Panel y `/reservas/[id]`). También tiene Agendar, Generalidades (antes Tarifas),
   solicitudes agrupadas por día (Hoy, Ayer…) y la cotización en PDF para cliente y compañía.
 
 ## graphify
