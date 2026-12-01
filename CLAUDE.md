@@ -35,7 +35,8 @@ El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y
 - Landing para redes `enrentashow.com/beta` (`web/src/app/beta`, piezas en `components/beta/`): solo recoge correos
   (y si tiene o necesita equipos) en la tabla `lista_beta` (SQL 0018, función `inscribir_beta`); va sin cabecera, pie
   ni enlaces a la web o la app. Fecha de salida en `lib/beta.ts` (hoy 2026-12-09, con cuenta regresiva; `null` = «Muy pronto»).
-  `?de=instagram` en el enlace guarda de dónde llegó. Los correos se ven en Supabase › Table Editor › lista_beta.
+  `?de=instagram` en el enlace guarda de dónde llegó. Los admins ven los correos en `/admin/lista-beta`
+  (menú de la cuenta; filtros, copiar y bajar a Excel); el SQL 0018 solo deja leer la tabla a un admin.
 - Seguimiento de cada renta en 4 pasos (app, SQL 0015): «Rentar» en el rider solo crea la solicitud (no abre WhatsApp).
   Panel TENGO: Solicitudes (aceptar → abre WhatsApp al cliente con el rider, o rechazar) → Negociación («Renta confirmada»
   aparta el equipo, o «No se concretó») → Rentado (hasta marcar «Volvió sin novedades»/«Con novedad»; si ya debía volver,

@@ -156,7 +156,10 @@ function Cuenta({ datos, modo }: { datos: DatosNav; modo: "cliente" | "compania"
         { href: "/necesito/verificacion", texto: "Verificar mi identidad" },
         { href: "/como-funciona", texto: "Cómo funciona la BETA" },
       ];
-  if (datos.admin) enlaces.push({ href: "/admin/verificaciones", texto: "Revisar verificaciones (admin)" });
+  if (datos.admin) {
+    enlaces.push({ href: "/admin/verificaciones", texto: "Revisar verificaciones (admin)" });
+    enlaces.push({ href: "/admin/lista-beta", texto: "Lista de espera BETA (admin)" });
+  }
 
   return (
     <div className="acct" ref={caja}>

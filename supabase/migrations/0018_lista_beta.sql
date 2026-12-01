@@ -1,8 +1,8 @@
 -- ENRENTA BETA · 0018 · Lista de espera de la BETA (landing enrentashow.com/beta)
 --
 -- La landing para redes solo recoge correos: quien se inscribe deja su correo y si tiene
--- equipos (compañía) o los necesita (cliente). Nadie puede leer la lista desde la web ni la app:
--- se ve en Supabase › Table Editor › lista_beta (y se puede descargar en CSV).
+-- equipos (compañía) o los necesita (cliente). Solo los admins de ENRENTA (perfiles.es_admin) la
+-- ven: en la web, en enrentashow.com/admin/lista-beta (también en Supabase › Table Editor › lista_beta).
 --
 -- Se puede ejecutar más de una vez.
 
@@ -14,9 +14,13 @@ create table if not exists public.lista_beta (
   creado   timestamptz not null default now()
 );
 
--- Cerrada para todos: solo la función de abajo puede escribir en ella.
+-- Cerrada para todos: solo la función de abajo puede escribir en ella y solo un admin la lee.
 alter table public.lista_beta enable row level security;
 revoke all on public.lista_beta from anon, authenticated;
+grant select on public.lista_beta to authenticated;
+drop policy if exists "Los admins ven la lista de espera" on public.lista_beta;
+create policy "Los admins ven la lista de espera" on public.lista_beta
+  for select to authenticated using ((select public.es_admin()));
 
 -- Inscribir un correo. Si ya estaba, no pasa nada (y no se cuenta: así nadie puede averiguar
 -- quién está en la lista).
