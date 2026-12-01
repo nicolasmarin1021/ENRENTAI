@@ -1,0 +1,70 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-400.woff2"); font-weight: 400; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-700.woff2"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #E3E6EE; font-family: "Space Grotesk", sans-serif; }
+    #c-titulo { top: 300px; }
+    .c-lista { position: absolute; left: 80px; top: 600px; width: 920px; display: grid; gap: 22px; }
+    .c-chat {
+      display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 26px; align-items: center;
+      height: 168px; padding: 0 34px; border-radius: 40px; background: #fff; color: #1E2230;
+      box-shadow: 0 0 0 1px rgba(16, 24, 40, .05), 0 18px 40px -22px rgba(16, 24, 40, .35);
+    }
+    .c-av { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; background: #D9DDE8; font-size: 34px; font-weight: 700; color: #5A6072; }
+    .c-txt { display: grid; gap: 6px; min-width: 0; }
+    .c-txt b { font-size: 40px; font-weight: 600; letter-spacing: -.015em; }
+    .c-txt span { font-size: 34px; color: #5A6072; white-space: nowrap; }
+    .c-txt .no { color: #D0493B; }
+    .c-hora { align-self: start; margin-top: 40px; font: 400 26px/1 "Space Mono", monospace; color: #5A6072; }
+    .c-checks { color: #8696A0; font-weight: 700; letter-spacing: -.18em; margin-right: 12px; }
+    #c-iris { position: absolute; inset: 0; z-index: 10; background: #3B5BDB; clip-path: circle(0% at 540px 1000px); }
+  </style>
+  <div id="root" data-composition-id="chats" data-width="1080" data-height="1920">
+    <div id="c-todo" style="position: absolute; inset: 0">
+      <h1 id="c-titulo" class="titulo">
+        <span class="p">¿Quién</span> <span class="p">los</span><br />
+        <span class="p">tiene</span> <span class="p">libres?</span>
+      </h1>
+      <div class="c-lista">
+        <div id="c-1" class="c-chat">
+          <span class="c-av">AB</span>
+          <span class="c-txt"><b>Audio Bodega</b><span class="no">No, ya están rentados</span></span>
+          <span class="c-hora">9:12</span>
+        </div>
+        <div id="c-2" class="c-chat">
+          <span class="c-av">LS</span>
+          <span class="c-txt"><b>Luces y Sonido</b><span>Te confirmo mañana…</span></span>
+          <span class="c-hora">9:20</span>
+        </div>
+        <div id="c-3" class="c-chat">
+          <span class="c-av">PR</span>
+          <span class="c-txt"><b>Pipe RF</b><span><i class="c-checks">✓✓</i>Visto</span></span>
+          <span class="c-hora">9:31</span>
+        </div>
+      </div>
+    </div>
+    <div id="c-iris"></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // Entra subiendo (sigue el barrido de la escena anterior).
+      tl.fromTo("#c-todo", { y: 900, filter: "blur(14px)" }, { y: 0, filter: "blur(0px)", duration: 0.42, ease: "expo.out" }, 0);
+      // Los chats llegan uno por uno desde la derecha.
+      ["#c-1", "#c-2", "#c-3"].forEach((id, i) => {
+        const t = 0.34 + i * 0.24;
+        tl.fromTo(id, { x: 160, opacity: 0, filter: "blur(8px)" }, { x: 0, opacity: 1, filter: "blur(0px)", duration: 0.42, ease: "expo.out" }, t);
+      });
+      // Ninguno ayuda: se apagan.
+      tl.to(["#c-1", "#c-2", "#c-3"], { opacity: 0.45, duration: 0.25, ease: "power2.out", stagger: 0.05 }, 1.55);
+      // Iris azul desde el centro: abre el siguiente mundo.
+      tl.fromTo("#c-iris", { clipPath: "circle(0% at 540px 1000px)" }, { clipPath: "circle(130% at 540px 1000px)", duration: 0.4, ease: "power3.in" }, 1.95);
+      window.__timelines["chats"] = tl;
+    })();
+  </script>
+</template>

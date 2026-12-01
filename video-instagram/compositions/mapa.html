@@ -1,0 +1,169 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-400.woff2"); font-weight: 400; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-700.woff2"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #F7F8FC; font-family: "Space Grotesk", sans-serif; }
+    .m-mapa { position: absolute; inset: 0; overflow: hidden; background: #EDF0F6; }
+    .m-mapa > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    #m-rio { fill: none; stroke: #BCCDF6; stroke-width: 7; stroke-linecap: round; stroke-dasharray: 100; }
+    .m-chip {
+      display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 999px;
+      background: rgba(255, 255, 255, .95); box-shadow: 0 0 0 1px rgba(16, 24, 40, .06), 0 4px 13px -5px rgba(0, 0, 0, .10);
+      font-size: 12px; font-weight: 500;
+    }
+    .m-chip svg { color: #3B5BDB; flex: none; }
+    .m-lugar { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; }
+    .m-punto { position: absolute; inset: 0; border-radius: 50%; background: #FF7A59; box-shadow: 0 0 0 4px #fff, 0 6px 14px -4px rgba(255, 122, 89, .9); }
+    .m-onda { position: absolute; inset: -4px; border-radius: 50%; border: 1.5px solid #FF7A59; opacity: 0; }
+    .m-lugar small {
+      position: absolute; left: -40px; width: 96px; top: 22px; text-align: center; white-space: nowrap;
+      font: 700 9.5px/1 "Space Mono", monospace; letter-spacing: .06em; text-transform: uppercase;
+    }
+    .m-lugar small span { display: inline-block; padding: 4px 7px; border-radius: 999px; background: #1E2230; color: #fff; }
+    .m-pinA { position: absolute; width: 0; height: 0; }
+    .m-pin {
+      position: absolute; bottom: 6px; left: -70px; width: 140px; display: flex; justify-content: center;
+    }
+    .m-pin span {
+      position: relative; padding: 6px 9px; border-radius: 10px; white-space: nowrap;
+      background: #3B5BDB; color: #fff; font-size: 11.5px; font-weight: 600; box-shadow: 0 8px 16px -8px rgba(16, 24, 40, .7);
+    }
+    .m-pin span::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -5px; border: 5px solid transparent; border-top-color: #3B5BDB; }
+    .m-pin.eq span { background: #1E2230; }
+    .m-pin.eq span::after { border-top-color: #1E2230; }
+    .m-hoja {
+      position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; display: grid; gap: 9px; padding: 9px 14px 16px;
+      border-radius: 24px 24px 0 0; background: #fff; box-shadow: 0 -12px 30px -14px rgba(16, 24, 40, .28);
+    }
+    .m-agarre { justify-self: center; width: 36px; height: 4px; border-radius: 4px; background: #D9DDE8; }
+    .m-hojaTit { font-size: 14.5px; font-weight: 700; }
+    .m-corazon { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: #F3F5FB; }
+    .m-refs { display: flex; flex-wrap: wrap; gap: 5px; }
+    .m-ref { padding: 5px 9px; border-radius: 999px; background: #E8ECFD; color: #3B5BDB; font-size: 11px; font-weight: 600; }
+    .m-ref.eq { background: #F3F5FB; color: #1E2230; }
+  </style>
+  <div id="root" data-composition-id="mapa" data-width="1080" data-height="1920">
+    <div class="fondo-app"></div>
+    <div class="halo"></div>
+    <div class="ondas"></div>
+    <h1 id="m-titulo" class="titulo">
+      <span class="p">Mira</span> <span class="p">quién</span> <span class="p">lo</span><br />
+      <span class="p">tiene</span> <span class="p hl">libre</span>
+    </h1>
+
+    <div id="m-camara" class="camara">
+      <div class="escala">
+        <div class="telefono">
+          <div class="pantalla">
+            <div class="estado"><span>9:41</span><span class="estadoIco"><i></i><i></i><i></i><b></b></span></div>
+            <div class="escena">
+              <div class="m-mapa">
+                <svg viewBox="0 0 280 560" preserveAspectRatio="xMidYMid slice">
+                  <rect width="280" height="560" fill="#EDF0F6" />
+                  <path d="M0 0h64c-10 50 14 90 2 150s-30 90-18 150 22 100 6 160-10 70-4 100H0z" fill="#E2E7F1" />
+                  <path d="M0 0h36c-6 50 8 90 0 150s-18 90-10 150 12 100 2 160-4 70 0 100H0z" fill="#D8DEEB" />
+                  <path d="M280 0h-56c14 40-10 90 4 150s30 80 18 150-24 110-10 160 8 70 4 100h40z" fill="#E2E7F1" />
+                  <path d="M280 0h-30c8 46-6 90 4 150s18 80 10 150-14 110-4 160 4 70 2 100h18z" fill="#D8DEEB" />
+                  <g stroke="#FFFFFF" stroke-width="3.5" fill="none" stroke-linecap="round">
+                    <path d="M60 90 L235 115" />
+                    <path d="M55 215 L240 195" />
+                    <path d="M65 330 L230 345" />
+                    <path d="M60 450 L225 430" />
+                    <path d="M118 0 L100 560" />
+                    <path d="M188 0 L172 560" />
+                  </g>
+                  <circle cx="212" cy="270" r="18" fill="#DCEBDF" />
+                  <circle cx="88" cy="150" r="13" fill="#DCEBDF" />
+                  <circle cx="150" cy="400" r="15" fill="#DCEBDF" />
+                  <path id="m-rio" pathLength="100" d="M92 560 C110 480 128 440 136 380 S146 260 160 200 S196 70 204 0" />
+                </svg>
+                <div id="m-chip" class="abs m-chip" style="top: 6px">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16V20H4zM4 10.5h16M8.5 4v4M15.5 4v4" /></svg>
+                  <span>sáb 13 – dom 14 dic · Laureles</span>
+                </div>
+                <div id="m-lugar" class="m-lugar" style="left: 122px; top: 214px">
+                  <i id="m-o1" class="m-onda"></i><i id="m-o2" class="m-onda"></i><i class="m-punto"></i>
+                  <small><span>Tu show</span></small>
+                </div>
+                <div id="m-p1" class="m-pinA" style="left: 72px; top: 122px"><div class="m-pin"><span>Shure ULXD4</span></div></div>
+                <div id="m-p2" class="m-pinA" style="left: 189px; top: 164px"><div class="m-pin eq"><span>≈ Sennheiser EW-DX</span></div></div>
+                <div id="m-p3" class="m-pinA" style="left: 181px; top: 300px"><div class="m-pin"><span>Shure ULXD4</span></div></div>
+              </div>
+              <div id="m-hoja" class="m-hoja">
+                <span class="m-agarre"></span>
+                <b class="m-hojaTit">3 compañías con equipo libre</b>
+                <div class="compania">
+                  <span class="avatar">SA</span>
+                  <span>
+                    <b>Sonido Andino <span class="verif"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg></span></b>
+                    <small>★ 4,9 · a 2,4 km</small>
+                    <small style="color: #2E9B6A; font-weight: 600">Libre en tus fechas</small>
+                  </span>
+                  <span class="m-corazon">
+                    <svg viewBox="0 0 24 24" width="16" height="16"><path id="m-cora" d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="#FF7A59" stroke="#FF7A59" stroke-width="1.8" /></svg>
+                  </span>
+                </div>
+                <div class="m-refs">
+                  <span id="m-r1" class="m-ref">Shure ULXD4 ×8</span>
+                  <span id="m-r2" class="m-ref">Shure PSM1000 ×6</span>
+                  <span id="m-r3" class="m-ref eq">≈ Antena helicoidal ×2</span>
+                </div>
+                <div id="m-boton" class="botonApp botonWa">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9.5L5 19.5v-4H4z" /></svg>
+                  Cotizar por WhatsApp
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="m-dedo" class="dedo"></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      // Entra subiendo (barrido desde la escena anterior).
+      tl.fromTo("#m-camara", { y: 900, filter: "blur(14px)" }, { y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 0);
+      gsap.utils.toArray("#m-titulo .p").forEach((p, i) => {
+        tl.fromTo(p, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, 0.1 + i * 0.07);
+      });
+      // El río se dibuja, aparece tu show y caen los pines con la referencia de cada compañía.
+      tl.fromTo("#m-rio", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 1, ease: "power2.out" }, 0.1);
+      tl.fromTo("#m-chip", { opacity: 0, y: -10 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 0.2);
+      tl.fromTo("#m-lugar", { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 0.35);
+      [["#m-o1", 0.5], ["#m-o2", 1.0], ["#m-o1", 1.5]].forEach(([id, t]) => {
+        tl.fromTo(id, { scale: 1, opacity: 0.9 }, { scale: 3, opacity: 0, duration: 1, ease: "power2.out", immediateRender: false }, t);
+      });
+      ["#m-p1", "#m-p2", "#m-p3"].forEach((id, i) => {
+        const t = 0.6 + i * 0.24;
+        tl.fromTo(id, { y: -34, scale: 0.6 }, { y: 0, scale: 1, duration: 0.5, ease: "back.out(1.7)" }, t);
+        tl.fromTo(id, { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power2.out" }, t);
+      });
+      // Sube la hoja con la compañía.
+      tl.fromTo("#m-hoja", { yPercent: 105 }, { yPercent: 0, duration: 0.55, ease: "expo.out" }, 1.3);
+      ["#m-r1", "#m-r2", "#m-r3"].forEach((id, i) => {
+        tl.fromTo(id, { opacity: 0, scale: 0.55 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" }, 1.62 + i * 0.1);
+      });
+      tl.fromTo("#m-cora", { scale: 0, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.4, ease: "back.out(2)" }, 2.0);
+      // Cámara hacia la hoja.
+      gsap.utils.toArray("#m-titulo .p").forEach((p, i) => {
+        tl.to(p, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in" }, 1.78 + i * 0.03);
+      });
+      tl.fromTo("#m-camara", { y: 0 }, { y: -560, duration: 0.6, ease: "power2.inOut", immediateRender: false }, 1.8);
+      // Toca «Cotizar por WhatsApp».
+      tl.fromTo("#m-dedo", { x: 720, y: 1500, opacity: 0, scale: 1 }, { x: 300, y: 1140, opacity: 1, duration: 0.34, ease: "power2.inOut" }, 2.45);
+      tl.to("#m-dedo", { scale: 0.78, duration: 0.07, ease: "power2.in" }, 2.84);
+      tl.to("#m-boton", { scale: 0.96, duration: 0.07, ease: "power2.in" }, 2.84);
+      tl.to("#m-boton", { scale: 1, duration: 0.12, ease: "power2.out" }, 2.91);
+      // Barrido hacia arriba.
+      tl.fromTo("#m-camara", { y: -560, filter: "blur(0px)" }, { y: -2300, filter: "blur(16px)", duration: 0.3, ease: "power3.in", immediateRender: false }, 3.1);
+      window.__timelines["mapa"] = tl;
+    })();
+  </script>
+</template>

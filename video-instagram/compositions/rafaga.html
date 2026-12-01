@@ -1,0 +1,178 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-400.woff2"); font-weight: 400; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-700.woff2"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #FF7A59; font-family: "Space Grotesk", sans-serif; }
+    .panel { position: absolute; inset: 0; overflow: hidden; opacity: 0; visibility: hidden; }
+    #f-1 { background: #FF7A59; opacity: 1; visibility: visible; }
+    #f-3 { background: #3B5BDB; }
+    #f-4 { background: #F7F8FC; }
+    .f-claro { color: #AFC0FF; }
+    /* 1 · Guardados */
+    #f-corazon { position: absolute; left: 340px; top: 640px; width: 400px; height: 400px; }
+    #f-pestana {
+      position: absolute; left: 330px; top: 1090px; width: 420px; height: 104px; border-radius: 999px;
+      display: flex; align-items: center; justify-content: center; gap: 18px; background: #fff; color: #1E2230;
+      font-size: 40px; font-weight: 600; box-shadow: 0 24px 50px -24px rgba(120, 40, 20, .6);
+    }
+    #f-pestana svg { color: #FF7A59; }
+    /* 2 · Preguntar */
+    .f-boton {
+      position: absolute; left: 96px; top: 640px; display: inline-flex; align-items: center; gap: 16px;
+      padding: 22px 34px; border-radius: 999px; background: rgba(255, 255, 255, .1); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22);
+      color: #fff; font-size: 38px; font-weight: 600;
+    }
+    .f-burbuja { position: absolute; max-width: 760px; padding: 30px 38px; border-radius: 40px; font-size: 48px; line-height: 1.2; font-weight: 500; letter-spacing: -.01em; }
+    #f-q { left: 96px; top: 800px; background: #fff; color: #1E2230; border-bottom-left-radius: 12px; }
+    #f-a { right: 96px; top: 970px; background: #3B5BDB; color: #fff; border-bottom-right-radius: 12px; }
+    /* 3 · Verificadas */
+    #f-escudo {
+      position: absolute; left: 96px; top: 660px; width: 330px; height: 330px; border-radius: 88px;
+      display: grid; place-items: center; background: #fff; color: #3B5BDB;
+      box-shadow: 0 40px 80px -36px rgba(10, 20, 70, .7);
+    }
+    #f-calif { position: absolute; left: 480px; top: 690px; display: grid; gap: 14px; color: #fff; }
+    #f-calif .estrellas { display: flex; gap: 10px; }
+    #f-calif .estrellas svg { width: 64px; height: 64px; fill: #F0A52A; }
+    #f-calif b { font: 700 150px/1 "Space Mono", monospace; letter-spacing: -.04em; }
+    #f-calif span.nom { font-size: 38px; font-weight: 500; color: rgba(255, 255, 255, .8); }
+    /* 4 · PDF */
+    #f-hoja {
+      position: absolute; left: 250px; top: 620px; width: 520px; height: 620px; border-radius: 34px; padding: 46px 48px;
+      background: #fff; color: #1E2230; box-shadow: 0 0 0 1px rgba(16, 24, 40, .05), 0 50px 90px -40px rgba(16, 24, 40, .5);
+    }
+    #f-hoja .cab { display: flex; justify-content: space-between; align-items: center; }
+    #f-hoja .cab b { font-size: 34px; font-weight: 700; letter-spacing: -.02em; }
+    #f-hoja .pdf { padding: 8px 14px; border-radius: 12px; background: #D0493B; color: #fff; font: 700 26px/1 "Space Mono", monospace; letter-spacing: .06em; }
+    #f-hoja .ref { margin-top: 10px; font: 400 26px/1.2 "Space Mono", monospace; color: #5A6072; }
+    #f-hoja .items { margin-top: 36px; display: grid; gap: 0; }
+    #f-hoja .item { display: flex; justify-content: space-between; padding: 18px 0; border-top: 2px solid #E9ECF4; font-size: 30px; font-weight: 500; }
+    #f-hoja .item span { color: #5A6072; }
+    #f-hoja .barra { height: 16px; border-radius: 8px; background: #E9ECF4; margin-top: 22px; }
+    #f-baja {
+      position: absolute; left: 700px; top: 1110px; width: 150px; height: 150px; border-radius: 50%;
+      display: grid; place-items: center; background: #3B5BDB; color: #fff; box-shadow: 0 24px 44px -18px rgba(59, 91, 219, .9);
+    }
+  </style>
+  <div id="root" data-composition-id="rafaga" data-width="1080" data-height="1920">
+    <!-- 1 · Guardados -->
+    <div id="f-1" class="panel">
+      <h2 id="f-t1" class="titulo claro"><span class="p">Guarda</span> <span class="p">tus</span><br /><span class="p">favoritos</span></h2>
+      <svg id="f-corazon" viewBox="0 0 24 24">
+        <path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round" />
+        <path id="f-relleno" d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="#fff" />
+      </svg>
+      <div id="f-pestana">
+        <svg viewBox="0 0 24 24" width="46" height="46"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z" fill="currentColor" /></svg>
+        Guardados
+      </div>
+    </div>
+    <!-- 2 · Pregunta sin cotizar -->
+    <div id="f-2" class="panel">
+      <div class="fondo-tinta"></div>
+      <h2 id="f-t2" class="titulo claro"><span class="p">Pregunta</span><br /><span class="p f-claro">sin</span> <span class="p f-claro">cotizar</span></h2>
+      <div id="f-btn" class="f-boton">
+        <svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9.5L5 19.5v-4H4z" /></svg>
+        Hacer una pregunta
+      </div>
+      <div id="f-q" class="f-burbuja">¿El técnico va incluido?</div>
+      <div id="f-a" class="f-burbuja">Sí, va incluido</div>
+    </div>
+    <!-- 3 · Verificadas -->
+    <div id="f-3" class="panel">
+      <h2 id="f-t3" class="titulo claro"><span class="p">Compañías</span><br /><span class="p">verificadas</span></h2>
+      <div id="f-escudo">
+        <svg viewBox="0 0 24 24" width="200" height="200" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3 19 6v6c0 4.4-3 7.6-7 9-4-1.4-7-4.6-7-9V6z" />
+          <path id="f-chulo" d="m8.5 12.2 2.4 2.4 4.6-4.8" stroke-width="2.4" pathLength="100" stroke-dasharray="100" />
+        </svg>
+      </div>
+      <div id="f-calif">
+        <div class="estrellas">
+          <svg id="f-s1" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+          <svg id="f-s2" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+          <svg id="f-s3" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+          <svg id="f-s4" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+          <svg id="f-s5" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>
+        </div>
+        <b id="f-nota">4,9</b>
+        <span class="nom">Sonido Andino</span>
+      </div>
+    </div>
+    <!-- 4 · PDF -->
+    <div id="f-4" class="panel">
+      <h2 id="f-t4" class="titulo"><span class="p">Tu</span> <span class="p">cotización</span><br /><span class="p hl">en</span> <span class="p hl">PDF</span></h2>
+      <div id="f-hoja">
+        <div class="cab"><b>Cotización</b><span class="pdf">PDF</span></div>
+        <div class="ref">ENR-4821 · Sonido Andino</div>
+        <div class="items">
+          <div class="item">Shure ULXD4<span>×8</span></div>
+          <div class="item">Shure PSM1000<span>×6</span></div>
+          <div class="item">Antena helicoidal<span>×2</span></div>
+        </div>
+        <div class="barra" style="width: 80%"></div>
+        <div class="barra" style="width: 55%"></div>
+      </div>
+      <div id="f-baja">
+        <svg id="f-flecha" viewBox="0 0 24 24" width="76" height="76" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" /></svg>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const D = 0.8; // cada función dura 0,8 s (2 golpes de la música), con corte seco entre una y otra
+      function palabras(sel, t) {
+        gsap.utils.toArray(sel + " .p").forEach((p, i) => {
+          tl.fromTo(p, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.13, ease: "power2.out" }, t + i * 0.06);
+        });
+      }
+      // Cortes secos.
+      // Solo se ve un panel a la vez (los demás quedan ocultos del todo).
+      const paneles = ["#f-1", "#f-2", "#f-3", "#f-4"];
+      paneles.forEach((id, k) => {
+        tl.set(id, { autoAlpha: k === 0 ? 1 : 0 }, 0);
+        if (k > 0) {
+          tl.set(id, { autoAlpha: 1 }, k * D);
+          tl.set(paneles[k - 1], { autoAlpha: 0 }, k * D);
+        }
+      });
+
+      // 1 · Guardados: el corazón se llena.
+      palabras("#f-t1", 0.02);
+      tl.fromTo("#f-corazon", { scale: 0.45, rotation: -12, filter: "blur(8px)" }, { scale: 1, rotation: 0, filter: "blur(0px)", duration: 0.45, ease: "back.out(1.7)" }, 0.04);
+      tl.fromTo("#f-relleno", { scale: 0, transformOrigin: "50% 60%" }, { scale: 1, duration: 0.35, ease: "back.out(2)" }, 0.3);
+      tl.fromTo("#f-pestana", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.35, ease: "expo.out" }, 0.36);
+
+      // 2 · Pregunta sin cotizar.
+      const t2 = D;
+      palabras("#f-t2", t2 + 0.02);
+      tl.fromTo("#f-btn", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, t2 + 0.06);
+      tl.fromTo("#f-q", { opacity: 0, y: 30, scale: 0.9, transformOrigin: "0% 100%" }, { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "expo.out" }, t2 + 0.14);
+      tl.fromTo("#f-a", { opacity: 0, y: 30, scale: 0.9, transformOrigin: "100% 100%" }, { opacity: 1, y: 0, scale: 1, duration: 0.35, ease: "expo.out" }, t2 + 0.42);
+
+      // 3 · Compañías verificadas.
+      const t3 = 2 * D;
+      palabras("#f-t3", t3 + 0.02);
+      tl.fromTo("#f-escudo", { scale: 0.5, filter: "blur(8px)" }, { scale: 1, filter: "blur(0px)", duration: 0.45, ease: "back.out(1.6)" }, t3 + 0.04);
+      tl.fromTo("#f-chulo", { strokeDashoffset: 100 }, { strokeDashoffset: 0, duration: 0.3, ease: "power2.out" }, t3 + 0.26);
+      ["#f-s1", "#f-s2", "#f-s3", "#f-s4", "#f-s5"].forEach((id, i) => {
+        tl.fromTo(id, { scale: 0, transformOrigin: "50% 50%" }, { scale: 1, duration: 0.3, ease: "back.out(2.2)" }, t3 + 0.2 + i * 0.05);
+      });
+      tl.fromTo("#f-nota", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.18 }, t3 + 0.3);
+
+      // 4 · Cotización en PDF.
+      const t4 = 3 * D;
+      palabras("#f-t4", t4 + 0.02);
+      tl.fromTo("#f-hoja", { y: 260, rotation: -12, filter: "blur(10px)" }, { y: 0, rotation: -4, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, t4 + 0.04);
+      tl.fromTo("#f-baja", { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(1.8)" }, t4 + 0.3);
+      tl.fromTo("#f-flecha", { y: -10 }, { y: 12, duration: 0.22, ease: "power2.in", yoyo: true, repeat: 1 }, t4 + 0.45);
+      window.__timelines["rafaga"] = tl;
+    })();
+  </script>
+</template>

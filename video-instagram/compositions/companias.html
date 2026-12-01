@@ -1,0 +1,70 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-400.woff2"); font-weight: 400; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-700.woff2"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #1E2230; font-family: "Space Grotesk", sans-serif; }
+    #k-titulo { top: 352px; font-size: 104px; }
+    #k-titulo .gr { background: linear-gradient(90deg, #AFC0FF, #C9B8FF 50%, #FFB59F); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 8px; }
+    .k-lista { position: absolute; left: 80px; top: 712px; width: 920px; display: grid; gap: 20px; }
+    .k-sol {
+      display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 26px; align-items: center;
+      height: 156px; padding: 0 32px; border-radius: 38px; background: #fff; color: #1E2230;
+      box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .7);
+    }
+    .k-ico { width: 92px; height: 92px; border-radius: 26px; display: grid; place-items: center; background: #E1F3EE; color: #0E7C66; }
+    .k-txt { display: grid; gap: 6px; min-width: 0; }
+    .k-txt b { font-size: 38px; font-weight: 600; letter-spacing: -.015em; white-space: nowrap; }
+    .k-txt span { font-size: 30px; color: #5A6072; white-space: nowrap; }
+    .k-nueva { padding: 10px 16px; border-radius: 999px; background: #3B5BDB; color: #fff; font: 700 24px/1 "Space Mono", monospace; letter-spacing: .08em; text-transform: uppercase; }
+    #k-cortina { position: absolute; inset: 0; z-index: 10; background: #F7F8FC; }
+  </style>
+  <div id="root" data-composition-id="companias" data-width="1080" data-height="1920">
+    <div class="fondo-tinta"></div>
+    <p id="k-ceja" class="ceja"><i></i>Si tienes equipos</p>
+    <h1 id="k-titulo" class="titulo claro">
+      <span class="p">Tu</span> <span class="p">bodega,</span><br />
+      <span class="p">abierta</span> <span class="p">a</span> <span class="p">toda</span><br />
+      <span class="p gr">Medellín</span>
+    </h1>
+    <div class="k-lista">
+      <div id="k-1" class="k-sol">
+        <span class="k-ico"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9.5L5 19.5v-4H4z" /></svg></span>
+        <span class="k-txt"><b>8× Shure ULXD4 · 2× antenas</b><span>Festival · Envigado · sáb 13 dic</span></span>
+        <span class="k-nueva">Nueva</span>
+      </div>
+      <div id="k-2" class="k-sol">
+        <span class="k-ico"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9.5L5 19.5v-4H4z" /></svg></span>
+        <span class="k-txt"><b>6× Shure PSM1000</b><span>Concierto · Laureles · vie 19 dic</span></span>
+        <span class="k-nueva">Nueva</span>
+      </div>
+      <div id="k-3" class="k-sol">
+        <span class="k-ico"><svg viewBox="0 0 24 24" width="46" height="46" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5h16v10H9.5L5 19.5v-4H4z" /></svg></span>
+        <span class="k-txt"><b>4× Sennheiser EW-DX</b><span>Boda · El Poblado · sáb 27 dic</span></span>
+        <span class="k-nueva">Nueva</span>
+      </div>
+    </div>
+    <div id="k-cortina"></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.set("#k-cortina", { yPercent: 100 }, 0);
+      tl.fromTo("#k-ceja", { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.35, ease: "expo.out" }, 0.02);
+      gsap.utils.toArray("#k-titulo .p").forEach((p, i) => {
+        tl.fromTo(p, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, 0.08 + i * 0.06);
+      });
+      // Llegan solicitudes con todo el detalle.
+      ["#k-1", "#k-2", "#k-3"].forEach((id, i) => {
+        tl.fromTo(id, { opacity: 0, y: 220, filter: "blur(10px)" }, { opacity: 1, y: 0, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 0.55 + i * 0.25);
+      });
+      // Sube una cortina blanca: el cierre.
+      tl.fromTo("#k-cortina", { yPercent: 100 }, { yPercent: 0, duration: 0.36, ease: "power3.inOut", immediateRender: false }, 2.42);
+      window.__timelines["companias"] = tl;
+    })();
+  </script>
+</template>

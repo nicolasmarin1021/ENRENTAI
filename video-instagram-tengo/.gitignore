@@ -1,0 +1,5 @@
+# Archivos de trabajo de HyperFrames (fotos de revisión, caché, historial local)
+.hyperframes/
+.thumbnails/
+.waveform-cache/
+renders/*.log

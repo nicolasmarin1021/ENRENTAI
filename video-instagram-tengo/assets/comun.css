@@ -1,0 +1,143 @@
+/*
+  Video 2 de ENRENTA SHOW (modo Tengo) · 1080 x 1920.
+  Mismos títulos y mundos del video 1, y la app dibujada con las medidas reales de mobile/src/ui/base.tsx
+  y mobile/src/tema.ts, en puntos de iPhone (pantalla de 390 x 844) dentro de .escala (agrandada 1,6908 veces).
+*/
+
+/* ---------- textos de escena (iguales al video 1) ---------- */
+.titulo {
+  position: absolute; left: 96px; top: 294px; width: 900px; margin: 0;
+  font-family: "Space Grotesk", sans-serif; font-weight: 600; font-size: 100px; line-height: .98;
+  letter-spacing: -.045em; color: #1E2230;
+}
+.titulo .p { display: inline-block; }
+.titulo .hl { color: #3B5BDB; }
+.titulo .ok { color: #2E9B6A; }
+.claro { color: #FFFFFF; }
+.ceja {
+  position: absolute; left: 100px; top: 300px; margin: 0;
+  display: flex; align-items: center; gap: 16px;
+  font-family: "Space Mono", monospace; font-weight: 700; font-size: 28px; line-height: 1;
+  letter-spacing: .14em; text-transform: uppercase; color: #FF7A59;
+}
+.ceja i { display: block; width: 40px; height: 4px; border-radius: 4px; background: linear-gradient(90deg, #FF7A59, #A08BF6); }
+
+/* ---------- mundos ---------- */
+.fondo-tinta {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(900px 640px at 8% 0%, rgba(111, 134, 232, .34), rgba(111, 134, 232, 0) 70%),
+    radial-gradient(820px 620px at 96% 100%, rgba(255, 122, 89, .2), rgba(255, 122, 89, 0) 70%),
+    #1E2230;
+}
+.fondo-tinta::before {
+  content: ""; position: absolute; inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, .1) 1.6px, transparent 2.2px);
+  background-size: 27px 27px;
+  -webkit-mask-image: linear-gradient(180deg, #000, transparent 85%);
+  mask-image: linear-gradient(180deg, #000, transparent 85%);
+}
+.fondo-app { position: absolute; inset: 0; background: #F7F8FC; }
+.halo {
+  position: absolute; left: 540px; top: 1200px; width: 1200px; height: 1200px; margin: -600px 0 0 -600px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(111, 134, 232, .30), rgba(160, 139, 246, .11) 45%, rgba(160, 139, 246, 0) 70%);
+}
+.ondas {
+  position: absolute; left: 540px; top: 1200px; width: 1600px; height: 1600px; margin: -800px 0 0 -800px; border-radius: 50%;
+  background: repeating-radial-gradient(circle, rgba(59, 91, 219, 0) 0 114px, rgba(59, 91, 219, .1) 115px 118px);
+  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+}
+
+/* ---------- el iPhone (en puntos; .escala lo agranda) ---------- */
+.camara { position: absolute; left: 190px; top: 500px; width: 700px; height: 1468px; }
+.escala { position: absolute; left: 0; top: 0; width: 414px; height: 868px; transform: scale(1.6908); transform-origin: 0 0; }
+.tel {
+  position: relative; width: 414px; height: 868px; padding: 12px; border-radius: 64px;
+  background: linear-gradient(160deg, #2C3040, #13151C);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .12), 0 60px 110px -50px rgba(16, 24, 40, .75), 0 28px 60px -30px rgba(59, 91, 219, .45);
+}
+.pant {
+  position: relative; width: 390px; height: 844px; border-radius: 52px; overflow: hidden;
+  background: #F7F8FC; color: #1E2230; font-family: "Space Grotesk", sans-serif; font-size: 15.5px;
+}
+.isla { position: absolute; z-index: 60; top: 11px; left: 133px; width: 124px; height: 36px; border-radius: 18px; background: #05060A; }
+.estado {
+  position: absolute; z-index: 55; top: 0; left: 0; right: 0; height: 54px;
+  display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 48px;
+  font-family: "Inter", sans-serif; font-weight: 600; font-size: 17px; letter-spacing: -.02em; color: #1E2230;
+}
+.estado.blanco { color: #fff; }
+.estado svg { display: block; }
+.home { position: absolute; z-index: 70; bottom: 8px; left: 128px; width: 134px; height: 5px; border-radius: 3px; background: #1E2230; }
+.vista { position: absolute; inset: 0; overflow: hidden; background: #F7F8FC; }
+
+/* Barra fija de las pestañas: logo a la izquierda y Necesito | Tengo a la derecha (ui/base.tsx Pantalla). */
+.barra-sup { position: absolute; z-index: 20; top: 0; left: 0; right: 0; height: 111px; padding: 65px 16px 8px; display: flex; align-items: center; justify-content: space-between; background: #F7F8FC; }
+.selector { position: relative; display: flex; padding: 3px; gap: 2px; border-radius: 999px; background: #F3F5FB; border: 1px solid #E9ECF4; }
+.sel-pill { position: absolute; top: 3px; left: 3px; height: 32px; border-radius: 999px; background: #fff; box-shadow: 0 1px 4px rgba(16, 24, 40, .14); }
+.sel-op { position: relative; z-index: 1; height: 32px; padding: 0 14px; border-radius: 999px; display: flex; align-items: center; font-weight: 600; font-size: 13.5px; color: #5A6072; }
+.sel-op.on { color: #1E2230; }
+
+/* Barra de navegación de las pantallas que se abren encima (Registrar compañía, Nuevo equipo). */
+.nav { position: absolute; z-index: 20; top: 0; left: 0; right: 0; height: 106px; padding-top: 54px; display: flex; align-items: center; justify-content: center; background: #F7F8FC; }
+.nav b { font-family: "Inter", sans-serif; font-weight: 600; font-size: 17px; letter-spacing: -.02em; }
+.nav-atras { position: absolute; left: 16px; top: 58px; width: 44px; height: 44px; border-radius: 22px; display: grid; place-items: center; background: rgba(255, 255, 255, .95); box-shadow: 0 2px 10px rgba(16, 24, 40, .12); }
+
+/* Barra de pestañas de abajo (iOS, flotante) del modo compañía. */
+.tabs {
+  position: absolute; z-index: 30; left: 20px; right: 20px; bottom: 26px; height: 62px; padding: 4px; border-radius: 31px;
+  display: flex; background: rgba(255, 255, 255, .96); box-shadow: 0 10px 28px -6px rgba(16, 24, 40, .22), 0 0 0 .5px rgba(16, 24, 40, .08);
+}
+.tab { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 27px; color: #5A6072; font-weight: 500; font-size: 10px; }
+.tab.on { color: #3B5BDB; background: rgba(59, 91, 219, .1); }
+.tab svg { display: block; }
+
+/* Contenido desplazable (Pantalla: margen 16, separación 16). */
+.cont { position: absolute; left: 16px; right: 16px; top: 121px; display: flex; flex-direction: column; gap: 16px; }
+.cont.pila { top: 114px; }
+
+/* ---------- piezas de ui/base.tsx ---------- */
+.t-titulo { margin: 0; font-weight: 600; font-size: 28px; line-height: 33px; letter-spacing: -.6px; }
+.t-sub { font-weight: 600; font-size: 18px; line-height: 23px; letter-spacing: -.2px; }
+.t-cuerpo { font-size: 15.5px; line-height: 22px; }
+.t-fino { font-size: 13px; line-height: 18px; color: #5A6072; }
+.t-etq { font-weight: 600; font-size: 11.5px; letter-spacing: .8px; text-transform: uppercase; color: #5A6072; }
+.encabezado { display: flex; flex-direction: column; gap: 6px; }
+.encabezado .t-fino { font-size: 14.5px; line-height: 20px; }
+.tarjeta { background: #fff; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 6px 14px rgba(16, 24, 40, .08); }
+.campo { display: flex; flex-direction: column; gap: 6px; }
+.campo > span { font-weight: 500; font-size: 14px; }
+.input { position: relative; min-height: 48px; border-radius: 16px; border: 1px solid #D9DDE8; background: #fff; padding: 0 14px; display: flex; align-items: center; font-size: 16px; color: #1E2230; white-space: pre; }
+.input .ph { color: #9AA0AE; }
+.input.foco { border: 1.5px solid #3B5BDB; padding: 0 13.5px; }
+.caret { display: inline-block; width: 2px; height: 20px; margin-left: 1px; background: #3B5BDB; }
+.fila2 { display: flex; gap: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; min-height: 38px; border-radius: 999px; background: #fff; border: 1px solid #E9ECF4; font-weight: 500; font-size: 14px; color: #1E2230; white-space: nowrap; }
+.chip.on { background: #E8ECFD; border-color: rgba(59, 91, 219, .45); color: #3B5BDB; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 20px; border-radius: 999px; font-weight: 600; font-size: 15.5px; white-space: nowrap; }
+.btn.prim { background: #3B5BDB; color: #fff; }
+.btn.sec { background: #fff; color: #1E2230; border: 1px solid #D9DDE8; }
+.btn.suave { background: #E8ECFD; color: #3B5BDB; }
+.btn.chico { min-height: 38px; padding: 0 14px; font-size: 14px; }
+.btn.enlace { background: transparent; color: #3B5BDB; padding: 0 4px; min-height: 36px; }
+.etiqueta { display: inline-flex; align-self: flex-start; padding: 4px 9px; border-radius: 999px; font-weight: 600; font-size: 12px; }
+.e-aviso { background: #FFF4E0; color: #A8670A; }
+.e-acento { background: #E8ECFD; color: #3B5BDB; }
+.e-ok { background: #E7F6EE; color: #2E9B6A; }
+.e-mal { background: #FDEEEC; color: #D0493B; }
+.seg { position: relative; display: flex; background: #F3F5FB; border-radius: 999px; padding: 3px; gap: 2px; }
+.seg-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; border-radius: 999px; background: #fff; box-shadow: 0 6px 14px rgba(16, 24, 40, .12); }
+.seg-it { position: relative; z-index: 1; flex: 1; min-height: 38px; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 14px; color: #5A6072; }
+.seg-it.on { color: #1E2230; }
+.avatar { border-radius: 50%; display: grid; place-items: center; background: #E8ECFD; color: #3B5BDB; font-weight: 700; overflow: hidden; }
+
+/* ---------- el dedo que toca (en píxeles del video, dentro de .camara) ---------- */
+.l { display: none; }
+.dedo {
+  opacity: 0;
+  position: absolute; z-index: 90; left: 0; top: 0; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%;
+  background: rgba(255, 255, 255, .55);
+  box-shadow: 0 0 0 4px rgba(30, 34, 48, .3), 0 16px 34px -8px rgba(16, 24, 40, .5);
+}

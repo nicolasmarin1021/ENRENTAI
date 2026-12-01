@@ -1,0 +1,109 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #F7F8FC; font-family: "Space Grotesk", sans-serif; }
+    #w-titulo .wa { color: #0E7C66; }
+    .w-wa { position: absolute; inset: 0; display: flex; flex-direction: column; }
+    .w-cab { flex: none; display: flex; align-items: center; gap: 10px; padding: 4px 14px 10px 10px; background: #0E7C66; color: #fff; }
+    .w-cab b { display: block; font-size: 14px; }
+    .w-cab small { display: block; font-size: 11px; opacity: .85; }
+    .w-atras { font-size: 24px; line-height: 1; margin-top: -2px; }
+    .w-av { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .22); font-size: 12px; font-weight: 700; }
+    .w-chat {
+      position: relative; flex: 1; min-height: 0; overflow: hidden; padding: 10px;
+      background: #EFEAE2 radial-gradient(rgba(0, 0, 0, .05) 1px, transparent 1.4px) 0 0 / 14px 14px;
+    }
+    .w-fecha { position: absolute; left: 50%; top: 10px; margin-left: -20px; width: 40px; text-align: center; padding: 4px 0; border-radius: 7px; background: #fff; font-size: 10.5px; color: #54656F; }
+    .w-b {
+      position: absolute; max-width: 88%; padding: 7px 9px 17px; border-radius: 12px; white-space: pre-line;
+      font-size: 11.5px; line-height: 1.42; color: #111B21; box-shadow: 0 1px 1px rgba(0, 0, 0, .08);
+    }
+    .w-mia { right: 10px; top: 38px; background: #D9FDD3; border-top-right-radius: 4px; }
+    .w-suya { left: 10px; background: #fff; border-top-left-radius: 4px; font-size: 12.5px; }
+    .w-hora { position: absolute; right: 8px; bottom: 4px; display: inline-flex; align-items: center; gap: 3px; font-size: 9.5px; color: #667781; }
+    .w-checks { display: inline-grid; font-weight: 700; letter-spacing: -.25em; }
+    .w-checks i { grid-area: 1 / 1; font-style: normal; }
+    .w-escribiendo { position: absolute; left: 10px; display: inline-flex; gap: 3px; padding: 11px 12px; border-radius: 12px; background: #fff; }
+    .w-escribiendo i { width: 6px; height: 6px; border-radius: 50%; background: #8696A0; }
+    .w-barra { flex: none; display: flex; gap: 6px; padding: 8px 8px 14px; background: #EFEAE2; }
+    .w-campo { flex: 1; height: 34px; display: flex; align-items: center; padding: 0 14px; border-radius: 999px; background: #fff; color: #8696A0; font-size: 12px; }
+    .w-mic { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #0E7C66; color: #fff; }
+  </style>
+  <div id="root" data-composition-id="whatsapp" data-width="1080" data-height="1920">
+    <div class="fondo-app"></div>
+    <div class="halo"></div>
+    <div class="ondas"></div>
+    <h1 id="w-titulo" class="titulo">
+      <span class="p">Cotiza</span> <span class="p">por</span><br />
+      <span class="p wa">WhatsApp</span>
+    </h1>
+
+    <div id="w-camara" class="camara">
+      <div class="escala">
+        <div class="telefono">
+          <div class="pantalla">
+            <div class="estado blanco"><span>9:41</span><span class="estadoIco"><i></i><i></i><i></i><b></b></span></div>
+            <div class="escena">
+              <div class="w-wa">
+                <div class="w-cab">
+                  <span class="w-atras">‹</span>
+                  <span class="w-av">SA</span>
+                  <span><b>Sonido Andino</b><small id="w-estado">en línea</small></span>
+                </div>
+                <div class="w-chat">
+                  <span class="w-fecha">Hoy</span>
+                  <div id="w-mia" class="w-b w-mia">Hola Sonido Andino, vi su equipo en ENRENTA (solicitud ENR-4821).
+Lo necesito del sáb 13 al dom 14 dic, con entrega y recogida en Laureles:
+• 8× Shure ULXD4
+• 6× Shure PSM1000
+• 2× Antena helicoidal
+¿Está disponible?<span class="w-hora">10:24 <span class="w-checks"><i id="w-gris" style="color: #8696A0">✓✓</i><i id="w-azul" style="color: #53BDEB; opacity: 0">✓✓</i></span></span></div>
+                  <span id="w-esc" class="w-escribiendo" style="top: 232px"><i></i><i></i><i></i></span>
+                  <div id="w-r1" class="w-b w-suya" style="top: 232px">¡Hola! Sí, lo tenemos libre ese fin de semana.<span class="w-hora">10:26</span></div>
+                </div>
+                <div class="w-barra">
+                  <span class="w-campo">Mensaje</span>
+                  <span class="w-mic"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM9.6 9.2 10.8 21h2.4l1.2-11.8M10.2 13.5h3.6" /></svg></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#w-camara", { y: 900, filter: "blur(14px)" }, { y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 0);
+      gsap.utils.toArray("#w-titulo .p").forEach((p, i) => {
+        tl.fromTo(p, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, 0.1 + i * 0.07);
+      });
+      // El mensaje sale ya escrito: rider, fechas y lugar.
+      tl.fromTo("#w-mia", { opacity: 0, y: 24, scale: 0.92, transformOrigin: "100% 100%" }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "expo.out" }, 0.4);
+      tl.set("#w-gris", { opacity: 0 }, 1.25);
+      tl.set("#w-azul", { opacity: 1 }, 1.25);
+      // «escribiendo…» y la respuesta.
+      tl.set("#w-estado", { opacity: 0 }, 1.45);
+      tl.fromTo("#w-esc", { opacity: 0, scale: 0.7, transformOrigin: "0% 50%" }, { opacity: 1, scale: 1, duration: 0.25, ease: "back.out(1.6)" }, 1.45);
+      gsap.utils.toArray("#w-esc i").forEach((d, i) => {
+        tl.fromTo(d, { y: 0 }, { y: -3, duration: 0.15, ease: "sine.inOut", yoyo: true, repeat: 3, immediateRender: false }, 1.55 + i * 0.08);
+      });
+      tl.to("#w-esc", { opacity: 0, duration: 0.1 }, 2.15);
+      tl.set("#w-estado", { opacity: 1 }, 2.15);
+      // Cámara hacia las respuestas.
+      gsap.utils.toArray("#w-titulo .p").forEach((p, i) => {
+        tl.to(p, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in" }, 1.7 + i * 0.04);
+      });
+      tl.fromTo("#w-camara", { y: 0 }, { y: -420, duration: 0.6, ease: "power2.inOut", immediateRender: false }, 1.72);
+      tl.fromTo("#w-r1", { opacity: 0, y: 14, scale: 0.92, transformOrigin: "0% 100%" }, { opacity: 1, y: 0, scale: 1, duration: 0.4, ease: "expo.out" }, 2.15);
+      // Barrido hacia arriba.
+      tl.fromTo("#w-camara", { y: -420, filter: "blur(0px)" }, { y: -2200, filter: "blur(16px)", duration: 0.3, ease: "power3.in", immediateRender: false }, 2.9);
+      window.__timelines["whatsapp"] = tl;
+    })();
+  </script>
+</template>

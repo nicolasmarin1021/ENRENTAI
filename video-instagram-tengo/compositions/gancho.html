@@ -1,0 +1,99 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-400.woff2"); font-weight: 400; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-700.woff2"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #1E2230; font-family: "Space Grotesk", sans-serif; }
+
+    .cal { position: absolute; left: 96px; top: 596px; width: 888px; }
+    .cal-cab { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+    .cal-cab b { font-size: 42px; font-weight: 600; color: #fff; letter-spacing: -.02em; }
+    .cal-cab span { font: 700 24px/1 "Space Mono", monospace; letter-spacing: .06em; color: rgba(255,255,255,.5); }
+    .cal-sem { display: grid; grid-template-columns: repeat(7, 116px); gap: 12px; margin-bottom: 10px; }
+    .cal-sem i { font: 700 24px/1 "Space Mono", monospace; font-style: normal; color: rgba(255,255,255,.4); text-align: center; }
+    .cal-grid { position: relative; display: grid; grid-template-columns: repeat(7, 116px); grid-auto-rows: 84px; gap: 12px; }
+    .cal-d { position: relative; border-radius: 20px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); display: flex; flex-direction: column; justify-content: space-between; padding: 10px 14px; }
+    .cal-d b { font-size: 30px; font-weight: 600; color: rgba(255,255,255,.7); }
+    .cal-d small { font: 700 17px/1 "Space Mono", monospace; color: rgba(255,255,255,.32); white-space: nowrap; }
+    .cal-hoy { position: absolute; left: 0; top: 0; width: 116px; height: 84px; border-radius: 20px; box-shadow: inset 0 0 0 4px #FF7A59, 0 0 0 0 rgba(255,122,89,.3); }
+
+    #h-titulo { top: 352px; }
+    #h-titulo .co { color: #FF7A59; }
+    .num { display: inline-grid; }
+    .num i { grid-area: 1 / 1; font-style: normal; opacity: 0; }
+    
+  </style>
+  <div id="root" data-composition-id="gancho" data-width="1080" data-height="1920">
+    <div class="fondo-tinta"></div>
+    <div id="h-todo" style="position:absolute;inset:0">
+      <p id="h-ceja" class="ceja"><i></i>Bodega · Sonido Andino</p>
+      <h1 id="h-titulo" class="titulo claro"><span class="p">Tu</span> <span class="p">equipo</span> <span class="p">lleva</span><br /><span class="p co"><span id="h-n" class="num"><i>10</i><i>11</i><i>12</i><i>13</i><i>14</i><i>15</i><i>16</i></span></span> <span class="p co">días</span> <span class="p">quieto</span></h1>
+      <div id="h-cal" class="cal"><div class="cal-cab"><b>Diciembre 2026</b><span>Shure SLX24/SM58 · 8 u</span></div><div class="cal-sem"><i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i></div><div class="cal-grid"><span class="cal-v"></span><span id="h-d1" class="cal-d"><b>1</b><small id="h-l1">8 libres</small></span><span id="h-d2" class="cal-d"><b>2</b><small id="h-l2">8 libres</small></span><span id="h-d3" class="cal-d"><b>3</b><small id="h-l3">8 libres</small></span><span id="h-d4" class="cal-d"><b>4</b><small id="h-l4">8 libres</small></span><span id="h-d5" class="cal-d"><b>5</b><small id="h-l5">8 libres</small></span><span id="h-d6" class="cal-d"><b>6</b><small id="h-l6">8 libres</small></span><span id="h-d7" class="cal-d"><b>7</b><small id="h-l7">8 libres</small></span><span id="h-d8" class="cal-d"><b>8</b><small id="h-l8">8 libres</small></span><span id="h-d9" class="cal-d"><b>9</b><small id="h-l9">8 libres</small></span><span id="h-d10" class="cal-d"><b>10</b><small id="h-l10">8 libres</small></span><span id="h-d11" class="cal-d"><b>11</b><small id="h-l11" style="opacity:0">8 libres</small></span><span id="h-d12" class="cal-d"><b>12</b><small id="h-l12" style="opacity:0">8 libres</small></span><span id="h-d13" class="cal-d"><b>13</b><small id="h-l13" style="opacity:0">8 libres</small></span><span id="h-d14" class="cal-d"><b>14</b><small id="h-l14" style="opacity:0">8 libres</small></span><span id="h-d15" class="cal-d"><b>15</b><small id="h-l15" style="opacity:0">8 libres</small></span><span id="h-d16" class="cal-d"><b>16</b><small id="h-l16" style="opacity:0">8 libres</small></span><span id="h-d17" class="cal-d"><b>17</b><small id="h-l17" style="opacity:0">8 libres</small></span><span id="h-d18" class="cal-d"><b>18</b><small id="h-l18" style="opacity:0">8 libres</small></span><span id="h-d19" class="cal-d"><b>19</b><small id="h-l19" style="opacity:0">8 libres</small></span><span id="h-d20" class="cal-d"><b>20</b><small id="h-l20" style="opacity:0">8 libres</small></span><span id="h-d21" class="cal-d"><b>21</b><small id="h-l21" style="opacity:0">8 libres</small></span><span id="h-d22" class="cal-d"><b>22</b><small id="h-l22" style="opacity:0">8 libres</small></span><span id="h-d23" class="cal-d"><b>23</b><small id="h-l23" style="opacity:0">8 libres</small></span><span id="h-d24" class="cal-d"><b>24</b><small id="h-l24" style="opacity:0">8 libres</small></span><span id="h-d25" class="cal-d"><b>25</b><small id="h-l25" style="opacity:0">8 libres</small></span><span id="h-d26" class="cal-d"><b>26</b><small id="h-l26" style="opacity:0">8 libres</small></span><span id="h-d27" class="cal-d"><b>27</b><small id="h-l27" style="opacity:0">8 libres</small></span><span id="h-d28" class="cal-d"><b>28</b><small id="h-l28" style="opacity:0">8 libres</small></span><span id="h-d29" class="cal-d"><b>29</b><small id="h-l29" style="opacity:0">8 libres</small></span><span id="h-d30" class="cal-d"><b>30</b><small id="h-l30" style="opacity:0">8 libres</small></span><span id="h-d31" class="cal-d"><b>31</b><small id="h-l31" style="opacity:0">8 libres</small></span><i id="h-hoy" class="cal-hoy"></i></div></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const P = 1.6908; // 1 punto del iPhone = 1,6908 px del video
+      const pt = (x, y) => ({ x: P * (12 + x), y: P * (12 + y) }); // punto de la pantalla -> píxel dentro de .camara
+      function entran(sel, t) {
+        gsap.utils.toArray(sel + " .p").forEach((p, i) => {
+          tl.fromTo(p, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, t + i * 0.07);
+        });
+      }
+      function salen(sel, t) {
+        gsap.utils.toArray(sel + " .p").forEach((p, i) => {
+          tl.to(p, { opacity: 0, filter: "blur(8px)", duration: 0.14, ease: "power2.in" }, t + i * 0.03);
+        });
+      }
+      // El dedo va de a hasta b y toca; devuelve el momento del toque.
+      function tocar(sel, a, b, t, d) {
+        d = d || 0.36;
+        tl.fromTo(sel, { x: a.x, y: a.y, opacity: 0, scale: 1 }, { x: b.x, y: b.y, opacity: 1, duration: d, ease: "power2.inOut", immediateRender: false }, t);
+        tl.to(sel, { scale: 0.78, duration: 0.07, ease: "power2.in" }, t + d + 0.03);
+        tl.to(sel, { scale: 1, duration: 0.12, ease: "power2.out" }, t + d + 0.1);
+        return t + d + 0.1;
+      }
+      function suelta(sel, t, a) {
+        tl.to(sel, { x: a.x, y: a.y, opacity: 0, duration: 0.26, ease: "power2.in" }, t);
+      }
+      // Escribe letra por letra (cada letra es un <span class="l">).
+      function escribe(sel, t, paso) {
+        paso = paso || 0.045;
+        const ph = document.querySelector(sel + " .ph");
+        if (ph) tl.set(ph, { display: "none" }, t);
+        gsap.utils.toArray(sel + " .l").forEach((s, i) => tl.set(s, { display: "inline" }, t + i * paso));
+      }
+      // Lo que se toca se hunde un instante.
+      function hunde(sel, t) {
+        tl.to(sel, { scale: 0.95, duration: 0.07, ease: "power2.in" }, t);
+        tl.to(sel, { scale: 1, duration: 0.14, ease: "power2.out" }, t + 0.07);
+      }
+
+      // Cuadro 0: ya dice «10 días quieto» (es la miniatura). Los días pasan y nadie renta.
+      const nums = gsap.utils.toArray("#h-n i");
+      tl.set(nums[0], { opacity: 1 }, 0);
+      const pos = [[0, 0], [128, 0], [256, 0], [384, 0], [512, 0], [640, 0], [768, 0], [0, 96], [128, 96], [256, 96], [384, 96], [512, 96], [640, 96], [768, 96], [0, 192], [128, 192], [256, 192], [384, 192], [512, 192], [640, 192], [768, 192], [0, 288], [128, 288], [256, 288], [384, 288], [512, 288], [640, 288], [768, 288], [0, 384], [128, 384], [256, 384], [384, 384]];
+      tl.set("#h-hoy", { x: pos[10][0], y: pos[10][1] }, 0);
+      for (let k = 1; k < nums.length; k++) {
+        const t = 0.3 + k * 0.15;
+        tl.set(nums[k - 1], { opacity: 0 }, t);
+        tl.set(nums[k], { opacity: 1 }, t);
+        const d = 10 + k;
+        tl.to("#h-hoy", { x: pos[d][0], y: pos[d][1], duration: 0.1, ease: "power2.out" }, t - 0.04);
+        tl.fromTo("#h-l" + d, { opacity: 0 }, { opacity: 1, duration: 0.12 }, t);
+      }
+      // Todo sigue libre: el calendario se apaga un poco.
+      tl.to("#h-cal .cal-d", { opacity: 0.55, duration: 0.4, ease: "power2.inOut" }, 1.55);
+      tl.to("#h-hoy", { opacity: 0.4, duration: 0.4 }, 1.55);
+      // Barrido hacia arriba.
+      tl.to("#h-todo", { y: -1500, filter: "blur(16px)", duration: 0.32, ease: "power3.in" }, 2.28);
+
+      window.__timelines["gancho"] = tl;
+    })();
+  </script>
+</template>

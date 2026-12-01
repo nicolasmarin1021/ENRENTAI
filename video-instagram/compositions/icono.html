@@ -1,0 +1,69 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #3B5BDB; font-family: "Space Grotesk", sans-serif; }
+    #i-titulo { top: 300px; }
+    #i-show { display: inline-block; vertical-align: 6px; margin-left: 18px; }
+    #i-icono {
+      position: absolute; left: 370px; top: 680px; width: 340px; height: 340px; border-radius: 82px;
+      display: grid; place-items: center; background: #F7F8FC; opacity: 0;
+      box-shadow: 0 50px 90px -34px rgba(16, 24, 40, .65), inset 0 0 0 2px rgba(255, 255, 255, .6);
+    }
+    #i-etiqueta { position: absolute; left: 340px; top: 1052px; width: 400px; margin: 0; text-align: center; font-size: 38px; font-weight: 500; color: #fff; letter-spacing: -.01em; }
+  </style>
+  <div id="root" data-composition-id="icono" data-width="1080" data-height="1920">
+    <h1 id="i-titulo" class="titulo claro">
+      <span class="p">Búscalo</span> <span class="p">en</span><br />
+      <span class="p">ENRENTA</span><svg id="i-show" viewBox="-2 -38 161 46" width="270" height="77" aria-label="SHOW">
+        <g transform="skewX(-12)">
+          <rect x="0" y="-38" width="150" height="46" rx="10" fill="#FFFFFF" />
+          <path d="M38 -26.25 H23.5 Q17.75 -26.25 17.75 -20.625 Q17.75 -15 23.5 -15 H28.5 Q34.25 -15 34.25 -9.375 Q34.25 -3.75 28.5 -3.75 H14" fill="none" stroke="#1E2230" stroke-width="7.5" />
+          <path fill="#1E2230" fill-rule="evenodd" d="M42 -30 h7.5 v11.25 h9 V-30 h7.5 V0 h-7.5 v-11.25 h-9 V0 H42 Z M79 -30 H87 Q96 -30 96 -21 V-9 Q96 0 87 0 H79 Q70 0 70 -9 V-21 Q70 -30 79 -30 Z M80 -22.5 Q77.5 -22.5 77.5 -20 V-10 Q77.5 -7.5 80 -7.5 H86 Q88.5 -7.5 88.5 -10 V-20 Q88.5 -22.5 86 -22.5 Z M100 -30 H108 L111 -17.143 L114 -30 H122 L125 -17.143 L128 -30 H136 L129 0 H121 L118 -12.857 L115 0 H107 Z" />
+        </g>
+      </svg>
+    </h1>
+    <div id="i-icono">
+      <svg id="i-simbolo" viewBox="-29 -18 124 124" width="250" height="250" aria-label="ENRENTA">
+        <path d="M5.1 26 A26.9 26.9 0 1 1 58.9 26 A26.9 26.9 0 1 1 5.1 26 M5.1 26 V91.5 A4.2 4.2 0 0 0 13.5 91.5 V45 M49.3 46.6 L66.5 95.1" fill="none" stroke="#1E2230" stroke-width="9.8" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M5.1 26 A26.9 26.9 0 1 1 58.9 26 A26.9 26.9 0 1 1 5.1 26 M5.1 26 V91.5 A4.2 4.2 0 0 0 13.5 91.5 V45 M49.3 46.6 L66.5 95.1" fill="none" stroke="#3B5BDB" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" />
+        <circle cx="32" cy="26" r="22" fill="#4A4D57" stroke="#1E2230" stroke-width="1.4" />
+        <circle cx="32" cy="26" r="18.5" fill="none" stroke="#3B3E47" stroke-width="1.2" />
+        <circle cx="24.5" cy="21.8" r="3.3" fill="#121318" />
+        <circle cx="39.5" cy="21.8" r="3.3" fill="#121318" />
+        <circle cx="32" cy="35.2" r="3.3" fill="#121318" />
+        <rect x="22.5" y="-13" width="19" height="11.5" rx="3" fill="#C9CCD3" stroke="#1E2230" stroke-width="1.4" />
+        <rect x="27.5" y="-9.5" width="9" height="3" rx="1.2" fill="#8A8F9A" />
+      </svg>
+    </div>
+    <p id="i-etiqueta">ENRENTA</p>
+    <div id="i-dedo" class="dedo"></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const palabras = gsap.utils.toArray("#i-titulo .p");
+      palabras.forEach((p, i) => {
+        tl.fromTo(p, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, 0.04 + i * 0.07);
+      });
+      tl.fromTo("#i-show", { opacity: 0, scale: 0.6, transformOrigin: "0% 60%" }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" }, 0.26);
+      // Cae el ícono de la app.
+      tl.fromTo("#i-icono", { scale: 0.3 }, { scale: 1, duration: 0.5, ease: "back.out(1.5)" }, 0.3);
+      tl.fromTo("#i-icono", { opacity: 0 }, { opacity: 1, duration: 0.15, ease: "power2.out", immediateRender: false }, 0.3);
+      tl.fromTo("#i-etiqueta", { opacity: 0, filter: "blur(6px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2 }, 0.5);
+      // El dedo entra desde abajo y toca el ícono.
+      tl.fromTo("#i-dedo", { x: 980, y: 1720, opacity: 0 }, { x: 560, y: 880, opacity: 1, duration: 0.42, ease: "power2.inOut" }, 0.55);
+      tl.to("#i-dedo", { scale: 0.78, duration: 0.07, ease: "power2.in" }, 0.99);
+      tl.to("#i-icono", { scale: 0.93, duration: 0.07, ease: "power2.in" }, 0.99);
+      tl.to("#i-dedo", { scale: 1, opacity: 0, duration: 0.14, ease: "power2.out" }, 1.06);
+      // La cámara entra por el ícono: su blanco se vuelve la app.
+      tl.to(["#i-titulo", "#i-etiqueta"], { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in" }, 1.08);
+      tl.to("#i-simbolo", { opacity: 0, duration: 0.18, ease: "power2.in" }, 1.14);
+      tl.fromTo("#i-icono", { scale: 0.93 }, { scale: 11, duration: 0.46, ease: "power3.in", immediateRender: false }, 1.08);
+      window.__timelines["icono"] = tl;
+    })();
+  </script>
+</template>

@@ -1,0 +1,151 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-400.woff2"); font-weight: 400; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-700.woff2"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #F7F8FC; font-family: "Space Grotesk", sans-serif; }
+    .num { display: inline-grid; }
+    .num i { grid-area: 1 / 1; font-style: normal; opacity: 0; text-align: center; }
+  </style>
+  <div id="root" data-composition-id="rider" data-width="1080" data-height="1920">
+    <div class="fondo-app"></div>
+    <div class="halo"></div>
+    <div class="ondas"></div>
+    <h1 id="r-titulo" class="titulo">
+      <span class="p">Arma</span> <span class="p">tu</span><br />
+      <span class="p hl">rider</span>
+    </h1>
+
+    <div id="r-camara" class="camara">
+      <div class="escala">
+        <div class="telefono">
+          <div class="pantalla">
+            <div class="estado"><span>9:41</span><span class="estadoIco"><i></i><i></i><i></i><b></b></span></div>
+            <div class="escena">
+              <div class="abs appCab" style="top: 2px">
+                <b>Buscar equipos</b>
+                <svg viewBox="-29 -18 124 124" width="30" height="30">
+                  <path d="M5.1 26 A26.9 26.9 0 1 1 58.9 26 A26.9 26.9 0 1 1 5.1 26 M5.1 26 V91.5 A4.2 4.2 0 0 0 13.5 91.5 V45 M49.3 46.6 L66.5 95.1" fill="none" stroke="#3B5BDB" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="32" cy="26" r="21" fill="#1E2230" />
+                </svg>
+              </div>
+              <div class="abs seg" style="top: 40px"><span class="on">Buscar equipos</span><span>Explorar</span></div>
+              <div class="abs campo" style="top: 80px">
+                <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 4a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13zM15.5 15.5 20 20" /></svg>
+                <span id="r-letras" class="letras"><span>S</span><span>h</span><span>u</span><span>r</span><span>e</span><span> </span><span>U</span><span>L</span><span>X</span><span>D</span><span>4</span></span>
+                <i class="caret"></i>
+              </div>
+              <div id="r-sug" class="abs sugerencias" style="top: 128px">
+                <div class="sug toca"><b>Shure ULXD4</b><span>Micrófonos inalámbricos · 4 compañías</span></div>
+                <div class="sug"><b>Shure ULXD4Q</b><span>Micrófonos inalámbricos</span></div>
+              </div>
+              <div id="r-rider" class="abs tarjetaApp" style="top: 134px">
+                <div class="filaCab"><b>Tu rider</b><span><span id="r-total" class="num"></span> equipos</span></div>
+                <div id="r-f1" class="fila">
+                  <span class="filaIco"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2.5a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM9.6 9.2 10.8 21h2.4l1.2-11.8M10.2 13.5h3.6" /></svg></span>
+                  <span class="filaTxt"><b>Shure ULXD4</b><small>Micrófonos inalámbricos</small></span>
+                  <span class="cant"><i>−</i><span id="r-n1" class="num"></span><i>+</i></span>
+                </div>
+                <div id="r-f2" class="fila">
+                  <span class="filaIco"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 14a4 4 0 1 1 0-8M17 14a4 4 0 1 0 0-8M7 14v3a3 3 0 0 0 3 3M17 14v3a3 3 0 0 1-3 3" /></svg></span>
+                  <span class="filaTxt"><b>Shure PSM1000</b><small>In-ear (IEM)</small></span>
+                  <span class="cant"><i>−</i><span id="r-n2" class="num"></span><i>+</i></span>
+                </div>
+                <div id="r-f3" class="fila">
+                  <span class="filaIco"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V10M8.5 6.5a5 5 0 0 1 7 0M5.8 3.8a9 9 0 0 1 12.4 0M12 10a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z" /></svg></span>
+                  <span class="filaTxt"><b>Antena helicoidal</b><small>Antenas y distribución</small></span>
+                  <span class="cant"><i>−</i><span id="r-n3" class="num"></span><i>+</i></span>
+                </div>
+              </div>
+              <div class="abs chips" style="top: 330px">
+                <span id="r-c1" class="chip"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6.5h16V20H4zM4 10.5h16M8.5 4v4M15.5 4v4" /></svg>sáb 13 – dom 14 dic</span>
+                <span id="r-c2" class="chip"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z" /></svg>Laureles</span>
+              </div>
+              <div id="r-boton" class="abs botonApp" style="top: 466px">Ver compañías con equipo libre</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="r-dedo" class="dedo"></div>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+
+      // Números que cambian (una capa por valor, se prende la que toca).
+      function contador(sel, valores, tiempos) {
+        const el = document.querySelector(sel);
+        el.innerHTML = valores.map((v) => "<i>" + v + "</i>").join("");
+        const capas = el.querySelectorAll("i");
+        tl.set(capas[0], { opacity: 1 }, 0);
+        for (let k = 1; k < valores.length; k++) {
+          tl.set(capas[k - 1], { opacity: 0 }, tiempos[k]);
+          tl.set(capas[k], { opacity: 1 }, tiempos[k]);
+        }
+      }
+      function cuenta(sel, n, t0, dur) {
+        const valores = [];
+        const tiempos = [];
+        for (let k = 0; k <= n; k++) {
+          valores.push(k);
+          tiempos.push(t0 + (dur * k) / n);
+        }
+        contador(sel, valores, tiempos);
+      }
+
+      // Llega el celular (sale del ícono que se abrió).
+      tl.fromTo("#r-camara", { y: 260, scale: 1.08, opacity: 0, filter: "blur(12px)", transformOrigin: "50% 0%" }, { y: 0, scale: 1, opacity: 1, filter: "blur(0px)", duration: 0.5, ease: "expo.out" }, 0);
+      gsap.utils.toArray("#r-titulo .p").forEach((p, i) => {
+        tl.fromTo(p, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, 0.12 + i * 0.07);
+      });
+
+      // Escribe «Shure ULXD4».
+      gsap.utils.toArray("#r-letras span").forEach((s, i) => tl.set(s, { display: "inline" }, 0.4 + i * 0.05));
+      tl.fromTo("#r-sug", { opacity: 0, y: -8 }, { opacity: 1, y: 0, duration: 0.2, ease: "power2.out" }, 0.98);
+
+      // El dedo toca la sugerencia.
+      tl.fromTo("#r-dedo", { x: 720, y: 860, opacity: 0 }, { x: 190, y: 441, opacity: 1, duration: 0.38, ease: "power2.inOut" }, 0.84);
+      tl.to("#r-dedo", { scale: 0.78, duration: 0.07, ease: "power2.in" }, 1.24);
+      tl.to("#r-dedo", { scale: 1, duration: 0.12, ease: "power2.out" }, 1.31);
+      tl.to("#r-dedo", { x: 760, y: 900, opacity: 0, duration: 0.3, ease: "power2.in" }, 1.45);
+      tl.to("#r-sug", { opacity: 0, duration: 0.14, ease: "power2.in" }, 1.36);
+
+      // El rider se llena.
+      tl.fromTo("#r-rider", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 1.44);
+      ["#r-f1", "#r-f2", "#r-f3"].forEach((id, i) => {
+        tl.fromTo(id, { opacity: 0, x: -18 }, { opacity: 1, x: 0, duration: 0.36, ease: "expo.out" }, 1.52 + i * 0.25);
+      });
+      cuenta("#r-n1", 8, 1.58, 0.4);
+      cuenta("#r-n2", 6, 1.83, 0.3);
+      cuenta("#r-n3", 2, 2.08, 0.14);
+      contador("#r-total", [0, 8, 14, 16], [0, 1.98, 2.13, 2.22]);
+
+      // Fechas y lugar.
+      ["#r-c1", "#r-c2"].forEach((id, i) => {
+        tl.fromTo(id, { opacity: 0, scale: 0.55 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.6)" }, 2.3 + i * 0.1);
+      });
+
+      // La cámara sube hacia el botón; el título ya se leyó.
+      gsap.utils.toArray("#r-titulo .p").forEach((p, i) => {
+        tl.to(p, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in" }, 2.2 + i * 0.04);
+      });
+      tl.to("#r-camara", { y: -560, duration: 0.6, ease: "power2.inOut" }, 2.25);
+      tl.fromTo("#r-boton", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 2.55);
+
+      // Toca «Ver compañías con equipo libre».
+      tl.fromTo("#r-dedo", { x: 700, y: 1400, opacity: 0, scale: 1 }, { x: 300, y: 1150, opacity: 1, duration: 0.34, ease: "power2.inOut", immediateRender: false }, 2.74);
+      tl.to("#r-dedo", { scale: 0.78, duration: 0.07, ease: "power2.in" }, 3.1);
+      tl.to("#r-boton", { scale: 0.96, duration: 0.07, ease: "power2.in" }, 3.1);
+      tl.to("#r-boton", { scale: 1, duration: 0.12, ease: "power2.out" }, 3.17);
+
+      // Barrido hacia arriba.
+      tl.to("#r-camara", { y: -2300, filter: "blur(16px)", duration: 0.3, ease: "power3.in" }, 3.3);
+      window.__timelines["rider"] = tl;
+    })();
+  </script>
+</template>

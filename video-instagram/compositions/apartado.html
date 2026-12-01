@@ -1,0 +1,141 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-400.woff2"); font-weight: 400; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-700.woff2"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #F7F8FC; font-family: "Space Grotesk", sans-serif; }
+    .a-grupo { font: 700 10.5px/1 "Space Mono", monospace; letter-spacing: .12em; text-transform: uppercase; color: #5A6072; }
+    .a-tag { display: inline-grid; }
+    .a-tag > span { grid-area: 1 / 1; padding: 5px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; text-align: center; }
+    #a-cotizando { background: #FFF4E0; color: #A8670A; }
+    #a-rentada { background: #E7F6EE; color: #2E9B6A; opacity: 0; }
+    .a-track { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 12px; }
+    .a-linea, #a-relleno { position: absolute; left: 16.66%; right: 16.66%; top: 5px; height: 2px; background: #E9ECF4; }
+    #a-relleno { background: #2E9B6A; transform-origin: 0 50%; }
+    .a-hito { position: relative; display: grid; justify-items: center; gap: 6px; font-size: 11px; color: #5A6072; }
+    .a-hito::before { content: ""; position: absolute; top: 0; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #D9DDE8; box-shadow: 0 0 0 3px #fff; }
+    .a-hito i { position: relative; width: 12px; height: 12px; border-radius: 50%; background: #2E9B6A; box-shadow: 0 0 0 3px #fff; }
+    .a-sello {
+      display: inline-block; padding: 11px 18px; border-radius: 14px; border: 2px dashed #2E9B6A;
+      background: rgba(231, 246, 238, .92); color: #2E9B6A; white-space: nowrap;
+      font: 700 12.5px/1 "Space Mono", monospace; letter-spacing: .1em; text-transform: uppercase;
+    }
+    #a-selloChico { position: absolute; left: 0; right: 0; top: 190px; display: flex; justify-content: center; opacity: 0; }
+    .a-semana { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+    .a-dia { position: relative; overflow: hidden; display: grid; justify-items: center; gap: 2px; padding: 8px 0; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(16, 24, 40, .06), 0 4px 13px -5px rgba(0, 0, 0, .10); font-size: 11px; color: #5A6072; }
+    .a-dia b { position: relative; font-size: 16px; font-weight: 600; color: #1E2230; }
+    .a-dia span { position: relative; }
+    .a-dia .a-pinta { position: absolute; inset: 0; background: #3B5BDB; }
+    .a-dia .blanco { color: #fff; opacity: 0; }
+    .a-dia .a-capa { position: absolute; inset: 0; display: grid; justify-items: center; align-content: center; gap: 2px; color: rgba(255, 255, 255, .85); opacity: 0; }
+    .a-dia .a-capa b { color: #fff; }
+    .a-acciones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .a-botonSec { height: 42px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1px rgba(16, 24, 40, .06), 0 4px 13px -5px rgba(0, 0, 0, .10); font-size: 13px; font-weight: 600; }
+    .a-botonSec svg { color: #3B5BDB; }
+    #a-velo { position: absolute; inset: 0; background: rgba(247, 248, 252, .7); opacity: 0; }
+    #a-selloGrande { position: absolute; left: 0; top: 0; width: 1080px; height: 1788px; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; }
+    #a-selloGrande .a-sello {
+      padding: 56px 92px; border-radius: 72px; border-width: 10px; font-size: 64px;
+      box-shadow: 0 40px 80px -40px rgba(46, 155, 106, .7);
+    }
+  </style>
+  <div id="root" data-composition-id="apartado" data-width="1080" data-height="1920">
+    <div class="fondo-app"></div>
+    <div class="halo"></div>
+    <div class="ondas"></div>
+    <h1 id="a-titulo" class="titulo">
+      <span class="p">Queda</span><br />
+      <span class="p ok">apartado</span>
+    </h1>
+
+    <div id="a-camara" class="camara">
+      <div class="escala">
+        <div class="telefono">
+          <div class="pantalla">
+            <div class="estado"><span>9:41</span><span class="estadoIco"><i></i><i></i><i></i><b></b></span></div>
+            <div class="escena">
+              <div class="abs appCab" style="top: 2px">
+                <b>Mis solicitudes</b>
+                <svg viewBox="-29 -18 124 124" width="30" height="30">
+                  <path d="M5.1 26 A26.9 26.9 0 1 1 58.9 26 A26.9 26.9 0 1 1 5.1 26 M5.1 26 V91.5 A4.2 4.2 0 0 0 13.5 91.5 V45 M49.3 46.6 L66.5 95.1" fill="none" stroke="#3B5BDB" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+                  <circle cx="32" cy="26" r="21" fill="#1E2230" />
+                </svg>
+              </div>
+              <span class="abs a-grupo" style="top: 42px">Hoy</span>
+              <div id="a-tarjeta" class="abs tarjetaApp" style="top: 60px">
+                <div class="compania">
+                  <span class="avatar">SA</span>
+                  <span><b>Sonido Andino</b><small>sáb 13 – dom 14 dic</small><small>16 equipos</small></span>
+                  <span class="a-tag"><span id="a-cotizando">Cotizando</span><span id="a-rentada">Rentada</span></span>
+                </div>
+                <div class="a-track">
+                  <i class="a-linea"></i>
+                  <i id="a-relleno"></i>
+                  <span class="a-hito"><i id="a-h1"></i>Enviada</span>
+                  <span class="a-hito"><i id="a-h2"></i>Cotizada</span>
+                  <span class="a-hito"><i id="a-h3"></i>Rentada</span>
+                </div>
+              </div>
+              <div id="a-selloChico"><span id="a-selloChicoIn" class="a-sello">Apartado para ti</span></div>
+              <div class="abs a-semana" style="top: 248px">
+                <span class="a-dia"><span>vie</span><b>12</b></span>
+                <span class="a-dia"><i id="a-p13" class="a-pinta"></i><span>sáb</span><b>13</b><span id="a-k13" class="a-capa"><span>sáb</span><b>13</b></span></span>
+                <span class="a-dia"><i id="a-p14" class="a-pinta"></i><span>dom</span><b>14</b><span id="a-k14" class="a-capa"><span>dom</span><b>14</b></span></span>
+                <span class="a-dia"><span>lun</span><b>15</b></span>
+                <span class="a-dia"><span>mar</span><b>16</b></span>
+              </div>
+              <div class="abs a-acciones" style="top: 470px">
+                <span class="a-botonSec"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 20h14" /></svg>Cotización PDF</span>
+                <span class="a-botonSec"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z" /></svg>Calificar</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="a-velo"></div>
+    <div id="a-selloGrande"><span id="a-selloGrandeIn" class="a-sello">Apartado para ti</span></div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      tl.fromTo("#a-camara", { y: 900, filter: "blur(14px)" }, { y: 0, filter: "blur(0px)", duration: 0.45, ease: "expo.out" }, 0);
+      gsap.utils.toArray("#a-titulo .p").forEach((p, i) => {
+        tl.fromTo(p, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, 0.1 + i * 0.08);
+      });
+      // La solicitud avanza: enviada, cotizada, rentada.
+      tl.fromTo("#a-tarjeta", { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.4, ease: "expo.out" }, 0.25);
+      tl.fromTo("#a-relleno", { scaleX: 0 }, { scaleX: 1, duration: 1.0, ease: "power1.inOut" }, 0.5);
+      [["#a-h1", 0.5], ["#a-h2", 1.0], ["#a-h3", 1.5]].forEach(([id, t]) => {
+        tl.fromTo(id, { scale: 0 }, { scale: 1, duration: 0.35, ease: "back.out(2)" }, t);
+      });
+      tl.to("#a-cotizando", { opacity: 0, duration: 0.1 }, 1.55);
+      tl.fromTo("#a-rentada", { opacity: 0, scale: 0.55 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(1.8)" }, 1.55);
+      // El título ya se leyó: la cámara sube un poco.
+      gsap.utils.toArray("#a-titulo .p").forEach((p, i) => {
+        tl.to(p, { opacity: 0, filter: "blur(8px)", duration: 0.16, ease: "power2.in" }, 1.4 + i * 0.04);
+      });
+      tl.fromTo("#a-camara", { y: 0 }, { y: -240, duration: 0.5, ease: "power2.inOut", immediateRender: false }, 1.45);
+      // El gran momento (cae en un golpe de la música): el sello cae sobre todo el cuadro…
+      tl.fromTo("#a-velo", { opacity: 0 }, { opacity: 1, duration: 0.2, ease: "power2.out" }, 2.09);
+      tl.fromTo("#a-selloGrande", { opacity: 0 }, { opacity: 1, duration: 0.08 }, 2.12);
+      tl.fromTo("#a-selloGrandeIn", { scale: 2.1, rotation: -11, filter: "blur(10px)" }, { scale: 1, rotation: -5, filter: "blur(0px)", duration: 0.32, ease: "back.out(1.4)" }, 2.12);
+      // …y se encoge hasta su lugar en la app.
+      tl.to("#a-selloGrandeIn", { scale: 0.41, duration: 0.35, ease: "power3.inOut" }, 2.72);
+      tl.to("#a-velo", { opacity: 0, duration: 0.3, ease: "power2.inOut" }, 2.77);
+      tl.set("#a-selloChico", { opacity: 1 }, 3.07);
+      tl.set("#a-selloChicoIn", { rotation: -5 }, 0);
+      tl.set("#a-selloGrande", { opacity: 0 }, 3.07);
+      // Se apartan el sábado y el domingo.
+      [["#a-p13", "#a-k13", 3.09], ["#a-p14", "#a-k14", 3.21]].forEach(([p, k, t]) => {
+        tl.fromTo(p, { scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.25, ease: "power3.out" }, t);
+        tl.fromTo(k, { opacity: 0 }, { opacity: 1, duration: 0.12 }, t + 0.06);
+      });
+      window.__timelines["apartado"] = tl;
+    })();
+  </script>
+</template>

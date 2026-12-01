@@ -1,0 +1,97 @@
+<template>
+  <link rel="stylesheet" href="assets/comun.css" />
+  <style>
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_400Regular.ttf"); font-weight: 400; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_500Medium.ttf"); font-weight: 500; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_600SemiBold.ttf"); font-weight: 600; }
+    @font-face { font-family: "Space Grotesk"; src: url("assets/fonts/SpaceGrotesk_700Bold.ttf"); font-weight: 700; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-400.woff2"); font-weight: 400; }
+    @font-face { font-family: "Space Mono"; src: url("assets/fonts/SpaceMono-700.woff2"); font-weight: 700; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #1E2230; font-family: "Space Grotesk", sans-serif; }
+
+    .cal { position: absolute; left: 96px; top: 596px; width: 888px; }
+    .cal-cab { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 18px; }
+    .cal-cab b { font-size: 42px; font-weight: 600; color: #fff; letter-spacing: -.02em; }
+    .cal-cab span { font: 700 24px/1 "Space Mono", monospace; letter-spacing: .06em; color: rgba(255,255,255,.5); }
+    .cal-sem { display: grid; grid-template-columns: repeat(7, 116px); gap: 12px; margin-bottom: 10px; }
+    .cal-sem i { font: 700 24px/1 "Space Mono", monospace; font-style: normal; color: rgba(255,255,255,.4); text-align: center; }
+    .cal-grid { position: relative; display: grid; grid-template-columns: repeat(7, 116px); grid-auto-rows: 84px; gap: 12px; }
+    .cal-d { position: relative; border-radius: 20px; background: rgba(255,255,255,.06); box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); display: flex; flex-direction: column; justify-content: space-between; padding: 10px 14px; }
+    .cal-d b { font-size: 30px; font-weight: 600; color: rgba(255,255,255,.7); }
+    .cal-d small { font: 700 17px/1 "Space Mono", monospace; color: rgba(255,255,255,.32); white-space: nowrap; }
+    .cal-hoy { position: absolute; left: 0; top: 0; width: 116px; height: 84px; border-radius: 20px; box-shadow: inset 0 0 0 4px #FF7A59, 0 0 0 0 rgba(255,122,89,.3); }
+
+    #b-titulo { top: 352px; }
+    #b-titulo .gr { background: linear-gradient(90deg, #AFC0FF, #C9B8FF 50%, #FFB59F); -webkit-background-clip: text; background-clip: text; color: transparent; padding-right: 8px; }
+    .cal-d.r { background: #3B5BDB; box-shadow: 0 16px 30px -14px rgba(59,91,219,.9); }
+    .num { display: inline-grid; } .num i { grid-area: 1 / 1; font-style: normal; opacity: 0; }
+    #b-quieto { position: absolute; left: 100px; top: 1196px; font: 700 28px/1 "Space Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+    #b-quieto b { color: #FF7A59; }
+    
+  </style>
+  <div id="root" data-composition-id="bodega" data-width="1080" data-height="1920">
+    <div class="fondo-tinta"></div>
+    <div id="b-todo" style="position:absolute;inset:0">
+      <p class="ceja"><i></i>Sonido Andino · Diciembre</p>
+      <h1 id="b-titulo" class="titulo claro"><span class="p">Tu</span> <span class="p">bodega,</span><br /><span class="p gr">trabajando</span></h1>
+      <div id="b-cal" class="cal"><div class="cal-cab"><b>Diciembre 2026</b><span>Shure SLX24/SM58 · 8 u</span></div><div class="cal-sem"><i>L</i><i>M</i><i>M</i><i>J</i><i>V</i><i>S</i><i>D</i></div><div class="cal-grid"><span class="cal-v"></span><span id="b-d1" class="cal-d"><b>1</b></span><span id="b-d2" class="cal-d"><b>2</b></span><span id="b-d3" class="cal-d"><b>3</b></span><span id="b-d4" class="cal-d"><b>4</b></span><span id="b-d5" class="cal-d"><b>5</b></span><span id="b-d6" class="cal-d"><b>6</b></span><span id="b-d7" class="cal-d"><b>7</b></span><span id="b-d8" class="cal-d"><b>8</b></span><span id="b-d9" class="cal-d"><b>9</b></span><span id="b-d10" class="cal-d"><b>10</b></span><span id="b-d11" class="cal-d"><b>11</b></span><span id="b-d12" class="cal-d"><b>12</b></span><span id="b-d13" class="cal-d"><b>13</b></span><span id="b-d14" class="cal-d"><b>14</b></span><span id="b-d15" class="cal-d"><b>15</b></span><span id="b-d16" class="cal-d"><b>16</b></span><span id="b-d17" class="cal-d"><b>17</b></span><span id="b-d18" class="cal-d"><b>18</b></span><span id="b-d19" class="cal-d"><b>19</b></span><span id="b-d20" class="cal-d"><b>20</b></span><span id="b-d21" class="cal-d"><b>21</b></span><span id="b-d22" class="cal-d"><b>22</b></span><span id="b-d23" class="cal-d"><b>23</b></span><span id="b-d24" class="cal-d"><b>24</b></span><span id="b-d25" class="cal-d"><b>25</b></span><span id="b-d26" class="cal-d"><b>26</b></span><span id="b-d27" class="cal-d"><b>27</b></span><span id="b-d28" class="cal-d"><b>28</b></span><span id="b-d29" class="cal-d"><b>29</b></span><span id="b-d30" class="cal-d"><b>30</b></span><span id="b-d31" class="cal-d"><b>31</b></span><i id="b-p5" class="b-pinta" style="position:absolute;left:640px;top:0px;width:116px;height:84px;border-radius:20px;background:#3B5BDB;box-shadow:0 16px 30px -14px rgba(59,91,219,.9);opacity:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px"><b style="font-size:30px;font-weight:600;color:#fff">5</b><small style="font:700 17px/1 Space Mono,monospace;color:rgba(255,255,255,.75)">Rentado</small></i><i id="b-p6" class="b-pinta" style="position:absolute;left:768px;top:0px;width:116px;height:84px;border-radius:20px;background:#3B5BDB;box-shadow:0 16px 30px -14px rgba(59,91,219,.9);opacity:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px"><b style="font-size:30px;font-weight:600;color:#fff">6</b><small style="font:700 17px/1 Space Mono,monospace;color:rgba(255,255,255,.75)">Rentado</small></i><i id="b-p12" class="b-pinta" style="position:absolute;left:640px;top:96px;width:116px;height:84px;border-radius:20px;background:#3B5BDB;box-shadow:0 16px 30px -14px rgba(59,91,219,.9);opacity:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px"><b style="font-size:30px;font-weight:600;color:#fff">12</b><small style="font:700 17px/1 Space Mono,monospace;color:rgba(255,255,255,.75)">Rentado</small></i><i id="b-p13" class="b-pinta" style="position:absolute;left:768px;top:96px;width:116px;height:84px;border-radius:20px;background:#3B5BDB;box-shadow:0 16px 30px -14px rgba(59,91,219,.9);opacity:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px"><b style="font-size:30px;font-weight:600;color:#fff">13</b><small style="font:700 17px/1 Space Mono,monospace;color:rgba(255,255,255,.75)">Rentado</small></i><i id="b-p14" class="b-pinta" style="position:absolute;left:0px;top:192px;width:116px;height:84px;border-radius:20px;background:#3B5BDB;box-shadow:0 16px 30px -14px rgba(59,91,219,.9);opacity:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px"><b style="font-size:30px;font-weight:600;color:#fff">14</b><small style="font:700 17px/1 Space Mono,monospace;color:rgba(255,255,255,.75)">Rentado</small></i><i id="b-p19" class="b-pinta" style="position:absolute;left:640px;top:192px;width:116px;height:84px;border-radius:20px;background:#3B5BDB;box-shadow:0 16px 30px -14px rgba(59,91,219,.9);opacity:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px"><b style="font-size:30px;font-weight:600;color:#fff">19</b><small style="font:700 17px/1 Space Mono,monospace;color:rgba(255,255,255,.75)">Rentado</small></i><i id="b-p20" class="b-pinta" style="position:absolute;left:768px;top:192px;width:116px;height:84px;border-radius:20px;background:#3B5BDB;box-shadow:0 16px 30px -14px rgba(59,91,219,.9);opacity:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px"><b style="font-size:30px;font-weight:600;color:#fff">20</b><small style="font:700 17px/1 Space Mono,monospace;color:rgba(255,255,255,.75)">Rentado</small></i><i id="b-p26" class="b-pinta" style="position:absolute;left:640px;top:288px;width:116px;height:84px;border-radius:20px;background:#3B5BDB;box-shadow:0 16px 30px -14px rgba(59,91,219,.9);opacity:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px"><b style="font-size:30px;font-weight:600;color:#fff">26</b><small style="font:700 17px/1 Space Mono,monospace;color:rgba(255,255,255,.75)">Rentado</small></i><i id="b-p27" class="b-pinta" style="position:absolute;left:768px;top:288px;width:116px;height:84px;border-radius:20px;background:#3B5BDB;box-shadow:0 16px 30px -14px rgba(59,91,219,.9);opacity:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 14px"><b style="font-size:30px;font-weight:600;color:#fff">27</b><small style="font:700 17px/1 Space Mono,monospace;color:rgba(255,255,255,.75)">Rentado</small></i></div></div>
+      <p id="b-quieto">Días quieto: <b><span id="b-n" class="num"><i>16</i><i>12</i><i>7</i><i>3</i><i>0</i></span></b></p>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const tl = gsap.timeline({ paused: true });
+      const P = 1.6908; // 1 punto del iPhone = 1,6908 px del video
+      const pt = (x, y) => ({ x: P * (12 + x), y: P * (12 + y) }); // punto de la pantalla -> píxel dentro de .camara
+      function entran(sel, t) {
+        gsap.utils.toArray(sel + " .p").forEach((p, i) => {
+          tl.fromTo(p, { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.15, ease: "power2.out" }, t + i * 0.07);
+        });
+      }
+      function salen(sel, t) {
+        gsap.utils.toArray(sel + " .p").forEach((p, i) => {
+          tl.to(p, { opacity: 0, filter: "blur(8px)", duration: 0.14, ease: "power2.in" }, t + i * 0.03);
+        });
+      }
+      // El dedo va de a hasta b y toca; devuelve el momento del toque.
+      function tocar(sel, a, b, t, d) {
+        d = d || 0.36;
+        tl.fromTo(sel, { x: a.x, y: a.y, opacity: 0, scale: 1 }, { x: b.x, y: b.y, opacity: 1, duration: d, ease: "power2.inOut", immediateRender: false }, t);
+        tl.to(sel, { scale: 0.78, duration: 0.07, ease: "power2.in" }, t + d + 0.03);
+        tl.to(sel, { scale: 1, duration: 0.12, ease: "power2.out" }, t + d + 0.1);
+        return t + d + 0.1;
+      }
+      function suelta(sel, t, a) {
+        tl.to(sel, { x: a.x, y: a.y, opacity: 0, duration: 0.26, ease: "power2.in" }, t);
+      }
+      // Escribe letra por letra (cada letra es un <span class="l">).
+      function escribe(sel, t, paso) {
+        paso = paso || 0.045;
+        const ph = document.querySelector(sel + " .ph");
+        if (ph) tl.set(ph, { display: "none" }, t);
+        gsap.utils.toArray(sel + " .l").forEach((s, i) => tl.set(s, { display: "inline" }, t + i * paso));
+      }
+      // Lo que se toca se hunde un instante.
+      function hunde(sel, t) {
+        tl.to(sel, { scale: 0.95, duration: 0.07, ease: "power2.in" }, t);
+        tl.to(sel, { scale: 1, duration: 0.14, ease: "power2.out" }, t + 0.07);
+      }
+
+      tl.fromTo("#b-todo", { y: 900, filter: "blur(14px)" }, { y: 0, filter: "blur(0px)", duration: 0.42, ease: "expo.out" }, 0);
+      entran("#b-titulo", 0.08);
+      [5, 6, 12, 13, 14, 19, 20, 26, 27].forEach((d, i) => {
+        tl.fromTo("#b-p" + d, { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.32, ease: "back.out(1.8)" }, 0.45 + i * 0.09);
+        tl.set("#b-d" + d, { autoAlpha: 0 }, 0.6 + i * 0.09);
+      });
+      const n = gsap.utils.toArray("#b-n i");
+      [0.4, 0.62, 0.84, 1.06, 1.28].forEach((t, k) => {
+        if (k) tl.set(n[k - 1], { opacity: 0 }, t);
+        tl.set(n[k], { opacity: 1 }, t);
+      });
+      tl.fromTo("#b-quieto", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.4);
+      tl.to("#b-todo", { y: -1500, filter: "blur(16px)", duration: 0.3, ease: "power3.in" }, 2.1);
+
+      window.__timelines["bodega"] = tl;
+    })();
+  </script>
+</template>

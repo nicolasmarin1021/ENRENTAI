@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <title>ENRENTA SHOW · video para Instagram · modo Tengo</title>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: #f7f8fc;
+      }
+      #root {
+        position: relative;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+      }
+    </style>
+  </head>
+  <body>
+    <div
+      id="root"
+      data-composition-id="main"
+      data-start="0"
+      data-duration="30"
+      data-width="1080"
+      data-height="1920"
+      data-fps="30"
+    >
+      <!-- Escenas (una sola pista). Desde la revelación, los cortes caen en golpes de la música (150,9 BPM). -->
+      <div id="gancho" data-composition-id="gancho" data-composition-src="compositions/gancho.html"
+        data-start="0" data-duration="2.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="grupo" data-composition-id="grupo" data-composition-src="compositions/grupo.html"
+        data-start="2.6" data-duration="2.2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="icono" data-composition-id="icono" data-composition-src="compositions/icono.html"
+        data-start="4.8" data-duration="1.715" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="registro" data-composition-id="registro" data-composition-src="compositions/registro.html"
+        data-start="6.515" data-duration="5.2" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="inventario" data-composition-id="inventario" data-composition-src="compositions/inventario.html"
+        data-start="11.715" data-duration="4.4" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="rentas" data-composition-id="rentas" data-composition-src="compositions/rentas.html"
+        data-start="16.115" data-duration="4.4" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="perfil" data-composition-id="perfil" data-composition-src="compositions/perfil.html"
+        data-start="20.515" data-duration="3.6" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="bodega" data-composition-id="bodega" data-composition-src="compositions/bodega.html"
+        data-start="24.115" data-duration="2.4" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+      <div id="cierre" data-composition-id="cierre" data-composition-src="compositions/cierre.html"
+        data-start="26.515" data-duration="3.485" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920"></div>
+
+      <!-- SONIDOS -->
+      <audio id="sfx-01" class="clip" src="assets/sfx/key-press.mp3" data-start="0.407" data-duration="0.3" data-track-index="2" data-volume="1.0"></audio> <!-- dia 11 -->
+      <audio id="sfx-02" class="clip" src="assets/sfx/key-press.mp3" data-start="0.557" data-duration="0.3" data-track-index="3" data-volume="0.9"></audio> <!-- dia 12 -->
+      <audio id="sfx-03" class="clip" src="assets/sfx/key-press.mp3" data-start="0.707" data-duration="0.3" data-track-index="2" data-volume="0.9"></audio> <!-- dia 13 -->
+      <audio id="sfx-04" class="clip" src="assets/sfx/key-press.mp3" data-start="0.857" data-duration="0.3" data-track-index="3" data-volume="0.9"></audio> <!-- dia 14 -->
+      <audio id="sfx-05" class="clip" src="assets/sfx/key-press.mp3" data-start="1.007" data-duration="0.3" data-track-index="2" data-volume="0.9"></audio> <!-- dia 15 -->
+      <audio id="sfx-06" class="clip" src="assets/sfx/key-press.mp3" data-start="1.157" data-duration="0.3" data-track-index="3" data-volume="1.0"></audio> <!-- dia 16 -->
+      <audio id="sfx-07" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="2.370" data-duration="0.5" data-track-index="2" data-volume="0.6"></audio> <!-- barrido gancho -->
+      <audio id="sfx-08" class="clip" src="assets/sfx/pop.mp3" data-start="2.910" data-duration="0.35" data-track-index="2" data-volume="0.5"></audio> <!-- publicacion en el grupo -->
+      <audio id="sfx-09" class="clip" src="assets/sfx/pop.mp3" data-start="4.130" data-duration="0.35" data-track-index="2" data-volume="0.5"></audio> <!-- 0 respuestas -->
+      <audio id="sfx-10" class="clip" src="assets/sfx/whoosh.mp3" data-start="4.620" data-duration="0.5" data-track-index="2" data-volume="0.6"></audio> <!-- iris azul -->
+      <audio id="sfx-11" class="clip" src="assets/sfx/pop.mp3" data-start="5.160" data-duration="0.35" data-track-index="2" data-volume="0.6"></audio> <!-- cae el icono -->
+      <audio id="sfx-12" class="clip" src="assets/sfx/click.mp3" data-start="5.660" data-duration="0.3" data-track-index="2" data-volume="0.8"></audio> <!-- toca el icono -->
+      <audio id="sfx-13" class="clip" src="assets/sfx/whoosh.mp3" data-start="6.070" data-duration="0.5" data-track-index="2" data-volume="0.7"></audio> <!-- entra por el icono -->
+      <audio id="sfx-14" class="clip" src="assets/sfx/click-soft.mp3" data-start="7.255" data-duration="0.3" data-track-index="2" data-volume="0.8"></audio> <!-- toca Tengo -->
+      <audio id="sfx-15" class="clip" src="assets/sfx/click.mp3" data-start="7.955" data-duration="0.3" data-track-index="2" data-volume="0.8"></audio> <!-- toca Registrar mi compania -->
+      <audio id="sfx-16" class="clip" src="assets/sfx/typing.mp3" data-start="7.960" data-duration="1.0" data-track-index="3" data-volume="1.0"></audio> <!-- escribe Sonido Andino -->
+      <audio id="sfx-17" class="clip" src="assets/sfx/click-soft.mp3" data-start="9.795" data-duration="0.3" data-track-index="2" data-volume="0.8"></audio> <!-- toca la zona -->
+      <audio id="sfx-18" class="clip" src="assets/sfx/pop.mp3" data-start="10.280" data-duration="0.35" data-track-index="2" data-volume="0.6"></audio> <!-- cae el pin de la bodega -->
+      <audio id="sfx-19" class="clip" src="assets/sfx/typing.mp3" data-start="10.480" data-duration="0.9" data-track-index="3" data-volume="0.8"></audio> <!-- escribe tecnico y tarifa -->
+      <audio id="sfx-20" class="clip" src="assets/sfx/pop.mp3" data-start="10.780" data-duration="0.35" data-track-index="2" data-volume="0.35"></audio> <!-- 30 km -->
+      <audio id="sfx-21" class="clip" src="assets/sfx/whoosh.mp3" data-start="11.540" data-duration="0.5" data-track-index="2" data-volume="0.6"></audio> <!-- barrido a inventario -->
+      <audio id="sfx-22" class="clip" src="assets/sfx/click.mp3" data-start="12.415" data-duration="0.3" data-track-index="2" data-volume="0.8"></audio> <!-- toca + -->
+      <audio id="sfx-23" class="clip" src="assets/sfx/click-soft.mp3" data-start="13.095" data-duration="0.3" data-track-index="2" data-volume="0.8"></audio> <!-- toca Tomar foto -->
+      <audio id="sfx-24" class="clip" src="assets/sfx/click.mp3" data-start="13.460" data-duration="0.3" data-track-index="2" data-volume="1.0"></audio> <!-- obturador -->
+      <audio id="sfx-25" class="clip" src="assets/sfx/typing.mp3" data-start="13.760" data-duration="1.0" data-track-index="2" data-volume="0.9"></audio> <!-- escribe la marca -->
+      <audio id="sfx-26" class="clip" src="assets/sfx/pop.mp3" data-start="13.810" data-duration="0.35" data-track-index="3" data-volume="0.35"></audio> <!-- foto 1 -->
+      <audio id="sfx-27" class="clip" src="assets/sfx/pop.mp3" data-start="13.940" data-duration="0.35" data-track-index="4" data-volume="0.3"></audio> <!-- foto 2 -->
+      <audio id="sfx-28" class="clip" src="assets/sfx/pop.mp3" data-start="14.070" data-duration="0.35" data-track-index="5" data-volume="0.3"></audio> <!-- foto 3 -->
+      <audio id="sfx-29" class="clip" src="assets/sfx/click-soft.mp3" data-start="14.675" data-duration="0.3" data-track-index="3" data-volume="0.5"></audio> <!-- categoria -->
+      <audio id="sfx-30" class="clip" src="assets/sfx/click.mp3" data-start="15.555" data-duration="0.3" data-track-index="2" data-volume="0.8"></audio> <!-- toca Publicar equipo -->
+      <audio id="sfx-31" class="clip" src="assets/sfx/pop.mp3" data-start="15.660" data-duration="0.35" data-track-index="3" data-volume="0.4"></audio> <!-- aparece en el inventario -->
+      <audio id="sfx-32" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="15.940" data-duration="0.5" data-track-index="2" data-volume="0.6"></audio> <!-- barrido a rentas -->
+      <audio id="sfx-33" class="clip" src="assets/sfx/notification.mp3" data-start="16.420" data-duration="1.2" data-track-index="3" data-volume="0.5"></audio> <!-- llega una solicitud -->
+      <audio id="sfx-34" class="clip" src="assets/sfx/click.mp3" data-start="17.735" data-duration="0.3" data-track-index="2" data-volume="0.8"></audio> <!-- toca Renta confirmada -->
+      <audio id="sfx-35" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="18.190" data-duration="0.5" data-track-index="2" data-volume="0.4"></audio> <!-- pasa al calendario -->
+      <audio id="sfx-36" class="clip" src="assets/sfx/pop.mp3" data-start="18.650" data-duration="0.35" data-track-index="3" data-volume="0.5"></audio> <!-- sab 13 queda ocupado -->
+      <audio id="sfx-37" class="clip" src="assets/sfx/pop.mp3" data-start="18.830" data-duration="0.35" data-track-index="2" data-volume="0.5"></audio> <!-- dom 14 queda ocupado -->
+      <audio id="sfx-38" class="clip" src="assets/sfx/whoosh.mp3" data-start="20.340" data-duration="0.5" data-track-index="2" data-volume="0.6"></audio> <!-- barrido a perfil -->
+      <audio id="sfx-39" class="clip" src="assets/sfx/click.mp3" data-start="21.235" data-duration="0.3" data-track-index="2" data-volume="0.8"></audio> <!-- toca la proxima salida -->
+      <audio id="sfx-40" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="21.270" data-duration="0.5" data-track-index="3" data-volume="0.35"></audio> <!-- sube la ventana -->
+      <audio id="sfx-41" class="clip" src="assets/sfx/pop.mp3" data-start="21.780" data-duration="0.35" data-track-index="2" data-volume="0.35"></audio> <!-- datos del perfil -->
+      <audio id="sfx-42" class="clip" src="assets/sfx/sparkle.mp3" data-start="22.840" data-duration="1.2" data-track-index="2" data-volume="0.3"></audio> <!-- calificaciones -->
+      <audio id="sfx-43" class="clip" src="assets/sfx/whoosh.mp3" data-start="23.940" data-duration="0.5" data-track-index="3" data-volume="0.6"></audio> <!-- barrido a la bodega -->
+      <audio id="sfx-44" class="clip" src="assets/sfx/pop.mp3" data-start="24.580" data-duration="0.35" data-track-index="2" data-volume="0.4"></audio> <!-- rentado 1 -->
+      <audio id="sfx-45" class="clip" src="assets/sfx/pop.mp3" data-start="24.940" data-duration="0.35" data-track-index="2" data-volume="0.35"></audio> <!-- rentado 2 -->
+      <audio id="sfx-46" class="clip" src="assets/sfx/pop.mp3" data-start="25.300" data-duration="0.35" data-track-index="2" data-volume="0.35"></audio> <!-- rentado 3 -->
+      <audio id="sfx-47" class="clip" src="assets/sfx/impact-bass-2.mp3" data-start="26.160" data-duration="2.59" data-track-index="2" data-volume="0.16"></audio> <!-- sube y golpea en SHOW -->
+      <audio id="sfx-48" class="clip" src="assets/sfx/whoosh-short.mp3" data-start="26.340" data-duration="0.5" data-track-index="3" data-volume="0.5"></audio> <!-- barrido al cierre -->
+      <audio id="sfx-49" class="clip" src="assets/sfx/pop.mp3" data-start="27.050" data-duration="0.35" data-track-index="3" data-volume="0.5"></audio> <!-- conector XLR -->
+      <audio id="sfx-50" class="clip" src="assets/sfx/pop.mp3" data-start="28.270" data-duration="0.35" data-track-index="3" data-volume="0.45"></audio> <!-- muy pronto -->
+      <!-- /SONIDOS -->
+    </div>
+    <script>
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = gsap.timeline({ paused: true });
+    </script>
+  </body>
+</html>
