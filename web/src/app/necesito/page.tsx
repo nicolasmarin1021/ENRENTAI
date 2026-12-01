@@ -66,6 +66,7 @@ async function Entrada({ searchParams }: Pick<PageProps<"/necesito">, "searchPar
           <Link href="/explorar" className="btn primary lg block">Continuar</Link>
           <div className="row-actions">
             <Link href="/necesito/reservas" className="link-btn">Mis reservas</Link>
+            <Link href="/nueva-clave?modo=necesito" className="link-btn">Cambiar contraseña</Link>
             <BotonSalir texto="Entrar con otro correo" />
           </div>
         </div>

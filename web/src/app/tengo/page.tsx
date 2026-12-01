@@ -62,6 +62,7 @@ async function Entrada({ searchParams }: Pick<PageProps<"/tengo">, "searchParams
         <div className="card">
           <Link href="/tengo/panel" className="btn primary lg block">Ir a mi panel</Link>
           <div className="row-actions">
+            <Link href="/nueva-clave?modo=tengo" className="link-btn">Cambiar contraseña</Link>
             <BotonSalir texto="Entrar con otra compañía" />
           </div>
         </div>
@@ -81,6 +82,7 @@ async function Entrada({ searchParams }: Pick<PageProps<"/tengo">, "searchParams
           </p>
           <Link href="/tengo/registro" className="btn primary lg block">Registrar mi compañía</Link>
           <div className="row-actions">
+            <Link href="/nueva-clave?modo=tengo" className="link-btn">Cambiar contraseña</Link>
             <BotonSalir texto="Entrar con otro correo" />
           </div>
         </div>

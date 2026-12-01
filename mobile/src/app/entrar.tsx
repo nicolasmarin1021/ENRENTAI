@@ -51,12 +51,13 @@ function celularColombia(v: string) {
   return /^3\d{9}$/.test(d) ? `+57${d}` : null;
 }
 
-type Paso = "entrar" | "registro" | "confirmar" | "enlace" | "revisar";
+type Paso = "entrar" | "registro" | "confirmar" | "enlace" | "revisar" | "olvide" | "codigoClave";
 
 // Entrada a ENRENTA con correo y contraseña. Crear cuenta pide nombre completo, celular, correo y
 // contraseña (dos veces); Supabase envía un correo para confirmarlo y, al tocar el enlace en el
-// celular, la app se abre y entra sola (lib/sesion.tsx). Las cuentas antiguas, creadas sin
-// contraseña, todavía pueden entrar con un enlace al correo.
+// celular, la app se abre y entra sola (lib/sesion.tsx). «¿Olvidaste tu contraseña?» envía un correo
+// con un código (y un enlace) que llevan a «Nueva contraseña» (nueva-clave.tsx). Las cuentas
+// antiguas, creadas sin contraseña, todavía pueden entrar con un enlace al correo.
 export default function Entrar() {
   const { usuario, nombre, errorEnlace, recargarPerfil } = useSesion();
   const insets = useSafeAreaInsets();
@@ -94,9 +95,12 @@ export default function Entrar() {
     };
   }, [usuario, recargarPerfil]);
 
+  // Mientras cambia la contraseña no se cierra: al abrirse la sesión con el código (o con el enlace,
+  // que abre «Nueva contraseña» encima), lo que sigue es escribir la contraseña nueva.
+  const cambiandoClave = paso === "olvide" || paso === "codigoClave";
   useEffect(() => {
-    if (usuario && perfilLeido && nombre) cerrar();
-  }, [usuario, perfilLeido, nombre]);
+    if (usuario && perfilLeido && nombre && !cambiandoClave) cerrar();
+  }, [usuario, perfilLeido, nombre, cambiandoClave]);
 
   function ir(p: Paso) {
     setError("");
@@ -210,6 +214,36 @@ export default function Entrar() {
     const { error: e } = await supabase.auth.verifyOtp({ email: correo, token: codigo, type: "email" });
     setOcupado(false);
     if (e) setError(mensajeError(e));
+  }
+
+  // ¿Olvidaste tu contraseña?: Supabase envía un correo con un código (si la plantilla lo trae) y un
+  // enlace que abre «Nueva contraseña». Por seguridad no dice si el correo tiene cuenta.
+  async function enviarRecuperacion() {
+    const email = correo.trim().toLowerCase();
+    if (!CORREO_VALIDO.test(email)) return setError("Escribe un correo válido, por ejemplo nombre@correo.com.");
+    setOcupado(true);
+    setError("");
+    setAviso("");
+    esperarEnlaceDelCorreo();
+    const { error: e } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: Linking.createURL("nueva-clave") });
+    setOcupado(false);
+    if (e) return setError(mensajeError(e));
+    setCorreo(email);
+    setEspera(ESPERA_REENVIO);
+    if (paso === "codigoClave") return setAviso("Te enviamos un correo nuevo. Usa el más reciente.");
+    setCodigo("");
+    setPaso("codigoClave");
+  }
+
+  async function verificarCodigoClave() {
+    if (codigo.length < 6) return setError("Escribe el código completo que llegó a tu correo.");
+    setOcupado(true);
+    setError("");
+    setAviso("");
+    const { error: e } = await supabase.auth.verifyOtp({ email: correo, token: codigo, type: "recovery" });
+    setOcupado(false);
+    if (e) return setError(mensajeError(e));
+    router.replace("/nueva-clave");
   }
 
   async function guardarNombre() {
@@ -380,6 +414,55 @@ export default function Entrar() {
         </View>
       </>
     );
+  } else if (paso === "olvide") {
+    contenido = (
+      <>
+        <Texto v="titulo">¿Olvidaste tu contraseña?</Texto>
+        <Texto v="fino">Escribe el correo de tu cuenta y te enviamos un código para crear una contraseña nueva.</Texto>
+        <Campo
+          etiqueta="Tu correo"
+          value={correo}
+          onChangeText={setCorreo}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="email"
+          textContentType="emailAddress"
+          placeholder="nombre@correo.com"
+          onSubmitEditing={enviarRecuperacion}
+        />
+        {mensajes}
+        <Boton titulo="Enviarme el código" bloque cargando={ocupado} onPress={enviarRecuperacion} />
+        <Boton titulo="Volver" tipo="enlace" onPress={() => ir("entrar")} style={{ alignSelf: "center" }} />
+      </>
+    );
+  } else if (paso === "codigoClave") {
+    contenido = (
+      <>
+        <Texto v="titulo">Revisa tu correo</Texto>
+        <Texto>
+          Si hay una cuenta con <Texto peso={600}>{correo}</Texto>, te llegará un correo con un código. Escríbelo aquí para crear tu
+          contraseña nueva.
+        </Texto>
+        <Texto v="fino">También puedes tocar el enlace del correo en este celular. Si no lo ves, revisa spam o promociones.</Texto>
+        <Campo
+          etiqueta="Código del correo"
+          value={codigo}
+          onChangeText={(v) => setCodigo(v.replace(/\D/g, "").slice(0, 8))}
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          placeholder="123456"
+          onSubmitEditing={verificarCodigoClave}
+        />
+        {mensajes}
+        <Boton titulo="Continuar" bloque cargando={ocupado} deshabilitado={codigo.length < 6} onPress={verificarCodigoClave} />
+        <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
+          <Boton titulo={espera > 0 ? `Reenviar en ${espera} s` : "Reenviar el correo"} tipo="enlace" deshabilitado={espera > 0 || ocupado} onPress={enviarRecuperacion} />
+          <Boton titulo="Volver" tipo="enlace" onPress={() => ir("entrar")} />
+        </View>
+      </>
+    );
   } else if (paso === "enlace") {
     contenido = (
       <>
@@ -430,6 +513,7 @@ export default function Entrar() {
         {verOcultar}
         {mensajes}
         <Boton titulo="Entrar" bloque cargando={ocupado} onPress={entrar} />
+        <Boton titulo="¿Olvidaste tu contraseña?" tipo="enlace" onPress={() => ir("olvide")} style={{ alignSelf: "center" }} />
         <View style={estilos.separador}>
           <View style={estilos.linea} />
           <Texto v="fino">¿Eres nuevo?</Texto>

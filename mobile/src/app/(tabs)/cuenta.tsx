@@ -114,6 +114,7 @@ export default function Cuenta() {
         <Opcion icono="bodega" texto="Pantalla de inicio" onPress={() => router.push("/bienvenida")} />
         <Opcion icono="info" texto="Cómo funciona la BETA" onPress={() => router.push("/como-funciona")} />
         <Opcion icono="escudo" texto="Lo que viene: ENRENTA completa" onPress={abrirAnuncio} />
+        {usuario ? <Opcion icono="candado" texto="Cambiar mi contraseña" onPress={() => router.push("/nueva-clave")} /> : null}
         {usuario ? <Opcion icono="salir" texto="Salir de mi cuenta" peligro onPress={() => void salir()} ultimo /> : null}
       </Tarjeta>
 
@@ -134,7 +135,7 @@ function Opcion({
   detalle,
   tonoDetalle = color.suave,
 }: {
-  icono: "info" | "salir" | "bodega" | "escudo" | "check";
+  icono: "info" | "salir" | "bodega" | "escudo" | "check" | "candado";
   texto: string;
   onPress: () => void;
   peligro?: boolean;

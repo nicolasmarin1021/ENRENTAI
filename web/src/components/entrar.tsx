@@ -33,10 +33,19 @@ function mensajeError(e: { code?: string; status?: number }) {
     case "over_email_send_rate_limit":
     case "over_request_rate_limit":
       return "Pediste varios correos seguidos. Espera un minuto y vuelve a intentarlo.";
+    case "same_password":
+      return "Esa ya es tu contraseña. Escribe una distinta.";
+    case "reauthentication_needed":
+      return "Por seguridad, sal de tu cuenta y usa «¿Olvidaste tu contraseña?» para cambiarla.";
+    case "session_not_found":
+    case "session_expired":
+      return "Tu sesión venció. Pide el correo de nuevo con «¿Olvidaste tu contraseña?».";
   }
   if (e.status === 429) return "Demasiados intentos seguidos. Espera un minuto y vuelve a intentarlo.";
   return "No pudimos completar este paso. Intenta de nuevo en un momento.";
 }
+
+const claveDebil = (c: string) => c.length < MIN_CLAVE || !/[a-zA-Z]/.test(c) || !/\d/.test(c);
 
 // Celular de Colombia: 10 dígitos que empiezan por 3 (acepta +57, espacios y guiones).
 function celularColombia(v: string) {
@@ -52,12 +61,12 @@ async function destino(supabase: Supabase, uid: string, modo: Modo) {
   return data?.length ? "/tengo/panel" : "/tengo/registro";
 }
 
-type Paso = "entrar" | "registro" | "confirmar" | "enlace" | "revisar";
+type Paso = "entrar" | "registro" | "confirmar" | "enlace" | "revisar" | "olvide" | "codigoClave";
 
 // Entrada a ENRENTA con correo y contraseña, igual que en la app. Crear cuenta pide nombre completo,
-// celular, correo y contraseña (dos veces); el correo que envía Supabase solo sirve para activar la cuenta,
-// no para obtener contraseña. Las cuentas antiguas, creadas sin contraseña, todavía pueden entrar con
-// un enlace o un código al correo.
+// celular, correo y contraseña (dos veces); Supabase envía un correo para activar la cuenta.
+// «¿Olvidaste tu contraseña?» envía un correo con un enlace y un código que llevan a /nueva-clave.
+// Las cuentas antiguas, creadas sin contraseña, todavía pueden entrar con un enlace o un código al correo.
 export function EntrarConClave({ modo }: { modo: Modo }) {
   const [supabase] = useState(createClient);
   const [paso, setPaso] = useState<Paso>("entrar");
@@ -133,8 +142,7 @@ export function EntrarConClave({ modo }: { modo: Modo }) {
     if (nombreLimpio.split(" ").length < 2 || nombreLimpio.length < 5) return setError("Escribe tu nombre completo (nombre y apellido).");
     if (!tel) return setError("Escribe tu celular de Colombia: 10 dígitos, empieza por 3.");
     if (!CORREO_VALIDO.test(email)) return setError("Escribe un correo válido, por ejemplo nombre@correo.com.");
-    if (clave.length < MIN_CLAVE || !/[a-zA-Z]/.test(clave) || !/\d/.test(clave))
-      return setError(`La contraseña necesita al menos ${MIN_CLAVE} caracteres, con letras y números.`);
+    if (claveDebil(clave)) return setError(`La contraseña necesita al menos ${MIN_CLAVE} caracteres, con letras y números.`);
     if (clave !== clave2) return setError("Las contraseñas no coinciden.");
     setOcupado(true);
     setError("");
@@ -232,6 +240,53 @@ export function EntrarConClave({ modo }: { modo: Modo }) {
       return setError(mensajeError(e ?? {}));
     }
     await continuar(data.user.id);
+  }
+
+  // ¿Olvidaste tu contraseña?: el enlace del correo pasa por /auth/confirmar y lleva a /nueva-clave; el
+  // código (si la plantilla lo trae) hace lo mismo aquí. Supabase no dice si el correo tiene cuenta.
+  async function enviarRecuperacion() {
+    const email = correo.trim().toLowerCase();
+    if (!CORREO_VALIDO.test(email)) {
+      setError("Escribe un correo válido, por ejemplo nombre@correo.com.");
+      return false;
+    }
+    setOcupado(true);
+    setError("");
+    setAviso("");
+    marcarEnlacePedido();
+    const siguiente = encodeURIComponent(`/nueva-clave?modo=${modo}`);
+    const { error: e } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${window.location.origin}/auth/confirmar?siguiente=${siguiente}`,
+    });
+    setOcupado(false);
+    if (e) {
+      setError(mensajeError(e));
+      return false;
+    }
+    setCorreo(email);
+    setEspera(ESPERA_REENVIO);
+    return true;
+  }
+
+  async function alPedirRecuperacion(ev: FormEvent) {
+    ev.preventDefault();
+    if (await enviarRecuperacion()) setPaso("codigoClave");
+  }
+
+  async function alVerificarCodigoClave(ev: FormEvent) {
+    ev.preventDefault();
+    if (codigo.length < 6) return setError("Escribe el código completo que llegó a tu correo.");
+    setOcupado(true);
+    setError("");
+    setAviso("");
+    const { error: e } = await supabase.auth.verifyOtp({ email: correo, token: codigo, type: "recovery" });
+    if (e) {
+      setOcupado(false);
+      return setError(mensajeError(e));
+    }
+    // Recarga completa a propósito: la página de la contraseña nueva se arma en el servidor con la sesión recién abierta.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/nueva-clave?modo=${modo}`);
   }
 
   if (nombreFalta) return <FormNombre uid={uid} modo={modo} />;
@@ -385,6 +440,73 @@ export function EntrarConClave({ modo }: { modo: Modo }) {
     );
   }
 
+  if (paso === "olvide") {
+    return (
+      <form className="card form" onSubmit={alPedirRecuperacion} noValidate>
+        <h2>¿Olvidaste tu contraseña?</h2>
+        <p className="fine">Escribe el correo de tu cuenta y te enviamos un enlace y un código para crear una contraseña nueva.</p>
+        <div className="field">
+          <label htmlFor="correo-clave">Tu correo</label>
+          <input id="correo-clave" type="email" autoComplete="email" placeholder="nombre@correo.com" value={correo} onChange={(e) => setCorreo(e.target.value)} autoFocus />
+        </div>
+        {mensajes}
+        <button type="submit" className="btn primary lg block" disabled={ocupado}>
+          {ocupado ? "Enviando…" : "Enviarme el correo"}
+        </button>
+        <div className="row-actions">
+          <button type="button" className="link-btn" onClick={() => ir("entrar")}>
+            Volver
+          </button>
+        </div>
+      </form>
+    );
+  }
+
+  if (paso === "codigoClave") {
+    return (
+      <form className="card form" onSubmit={alVerificarCodigoClave} noValidate>
+        <h2>Revisa tu correo</h2>
+        <p>
+          Si hay una cuenta con <b>{correo}</b>, te llegará un correo para cambiar la contraseña. Abre el enlace en este mismo navegador,
+          o escribe aquí el código del correo. Si no lo ves, revisa spam o promociones.
+        </p>
+        <div className="field">
+          <label htmlFor="codigo-clave">Código del correo</label>
+          <input
+            id="codigo-clave"
+            className="code"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={8}
+            placeholder="123456"
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))}
+            autoFocus
+          />
+        </div>
+        {mensajes}
+        <button type="submit" className="btn primary lg block" disabled={ocupado || codigo.length < 6}>
+          {ocupado ? "Verificando…" : "Continuar"}
+        </button>
+        <div className="row-actions">
+          <button
+            type="button"
+            className="link-btn"
+            disabled={ocupado || espera > 0}
+            onClick={async () => {
+              if (await enviarRecuperacion()) setAviso("Te enviamos un correo nuevo. Usa el más reciente.");
+            }}
+          >
+            {espera > 0 ? `Reenviar en ${espera} s` : "Reenviar el correo"}
+          </button>
+          <button type="button" className="link-btn" onClick={() => ir("entrar")}>
+            Volver
+          </button>
+        </div>
+      </form>
+    );
+  }
+
   if (paso === "enlace") {
     return (
       <form className="card form" onSubmit={alEnviarEnlace} noValidate>
@@ -429,6 +551,11 @@ export function EntrarConClave({ modo }: { modo: Modo }) {
       <button type="submit" className="btn primary lg block" disabled={ocupado}>
         {ocupado ? "Entrando…" : "Entrar"}
       </button>
+      <div className="row-actions" style={{ justifyContent: "center" }}>
+        <button type="button" className="link-btn" onClick={() => ir("olvide")}>
+          ¿Olvidaste tu contraseña?
+        </button>
+      </div>
       <p className="fine" style={{ textAlign: "center" }}>¿Eres nuevo?</p>
       <button type="button" className="btn lg block" onClick={() => ir("registro")}>
         Crear cuenta
@@ -484,6 +611,84 @@ export function FormNombre({ uid, modo }: { uid: string; modo: Modo }) {
       {error && <p className="form-err" role="alert">{error}</p>}
       <button type="submit" className="btn primary lg block" disabled={ocupado}>
         {ocupado ? "Guardando…" : "Continuar"}
+      </button>
+    </form>
+  );
+}
+
+// Contraseña nueva (/nueva-clave): llega aquí quien abrió el correo de «¿Olvidaste tu contraseña?» o
+// escribió su código, y también quien ya estaba adentro y quiere cambiarla.
+export function FormNuevaClave({ uid, correo, modo }: { uid: string; correo: string; modo: Modo }) {
+  const [supabase] = useState(createClient);
+  const [clave, setClave] = useState("");
+  const [clave2, setClave2] = useState("");
+  const [verClave, setVerClave] = useState(false);
+  const [error, setError] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+  const [hecho, setHecho] = useState(false);
+
+  async function alGuardar(ev: FormEvent) {
+    ev.preventDefault();
+    if (claveDebil(clave)) return setError(`La contraseña necesita al menos ${MIN_CLAVE} caracteres, con letras y números.`);
+    if (clave !== clave2) return setError("Las contraseñas no coinciden.");
+    setOcupado(true);
+    setError("");
+    const { error: e } = await supabase.auth.updateUser({ password: clave });
+    setOcupado(false);
+    if (e) {
+      return setError(
+        e.name === "AuthSessionMissingError" ? "Tu sesión venció. Pide el correo de nuevo con «¿Olvidaste tu contraseña?»." : mensajeError(e),
+      );
+    }
+    setClave("");
+    setClave2("");
+    setHecho(true);
+  }
+
+  if (hecho) {
+    return (
+      <div className="card form">
+        <h2>Listo</h2>
+        <p className="form-ok" role="status">Tu contraseña quedó cambiada. La próxima vez entra con ella.</p>
+        <button
+          type="button"
+          className="btn primary lg block"
+          disabled={ocupado}
+          onClick={async () => {
+            setOcupado(true);
+            window.location.assign(await destino(supabase, uid, modo));
+          }}
+        >
+          {ocupado ? "Abriendo…" : "Continuar"}
+        </button>
+      </div>
+    );
+  }
+
+  const tipoClave = verClave ? "text" : "password";
+  return (
+    <form className="card form" onSubmit={alGuardar} noValidate>
+      <p className="muted">
+        Cuenta: <b>{correo}</b>
+      </p>
+      {/* Para que el navegador guarde la contraseña nueva con el correo correcto. */}
+      <input type="email" autoComplete="username" value={correo} readOnly hidden />
+      <div className="field">
+        <label htmlFor="nueva-clave">Contraseña nueva</label>
+        <input id="nueva-clave" type={tipoClave} autoComplete="new-password" value={clave} onChange={(e) => setClave(e.target.value)} autoFocus />
+        <span className="hint">Mínimo {MIN_CLAVE} caracteres, con letras y números.</span>
+      </div>
+      <div className="field">
+        <label htmlFor="nueva-clave2">Repite la contraseña</label>
+        <input id="nueva-clave2" type={tipoClave} autoComplete="new-password" value={clave2} onChange={(e) => setClave2(e.target.value)} />
+        {clave2 && clave2.length >= clave.length && clave2 !== clave && <span className="form-err">No coincide con la contraseña.</span>}
+      </div>
+      <button type="button" className="link-btn" style={{ justifySelf: "end" }} onClick={() => setVerClave((v) => !v)}>
+        {verClave ? "Ocultar contraseña" : "Ver contraseña"}
+      </button>
+      {error && <p className="form-err" role="alert">{error}</p>}
+      <button type="submit" className="btn primary lg block" disabled={ocupado}>
+        {ocupado ? "Guardando…" : "Guardar contraseña"}
       </button>
     </form>
   );

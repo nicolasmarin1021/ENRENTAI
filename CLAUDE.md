@@ -45,6 +45,10 @@ El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y
   estilos en la sección «Flujo de 4 pasos» de `globals.css`. `responder_reserva` (flujo viejo) sigue en el SQL pero ya no se usa.
 - Entrada en la app: correo + contraseña (registro con nombre, celular, correo y contraseña; Supabase confirma
   por correo). La web entra igual: correo + contraseña, registro completo y el correo solo confirma la cuenta.
+  «¿Olvidaste tu contraseña?» (app y web): `resetPasswordForEmail` → código (`verifyOtp` recovery) o enlace →
+  pantalla `nueva-clave` (app `src/app/nueva-clave.tsx`, web `/nueva-clave` + `FormNuevaClave`), que también abre
+  «Cambiar contraseña» (Cuenta en la app; /necesito y /tengo en la web). Los correos salen por SMTP propio (Resend) y
+  sus plantillas en español están en `supabase/plantillas-correo/` (se pegan a mano en Supabase; deben traer `{{ .Token }}`).
 - La ubicación de cada compañía (pin en Tarifas) es la misma del mapa de Buscar equipos y Explorar.
 - Chat interno (app): el cliente pregunta a una compañía sin cotizar (no aparta equipos) con «Hacer una pregunta»;
   bandeja en `mensajes` (acceso en Mis solicitudes y en el Panel), conversación en `chat/[id]`. La web también lo tiene:
