@@ -40,7 +40,9 @@ El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y
   El cliente también responde «¿Se concretó?» en Mis solicitudes (SQL 0016, `cliente_confirmar`): «Sí» solo avisa a la
   compañía; «No» cierra como no_concretada. Su WhatsApp (perfiles.telefono) se pide al rentar si falta, en Mis solicitudes
   y en el perfil (`componentes/mi-whatsapp.tsx`); el SQL 0016 lo copia del registro al perfil.
-  La web todavía usa el flujo viejo (`responder_reserva` sigue sirviendo y acepta «aceptada»).
+  La web tiene el mismo flujo: `lib/flujo.ts`, `lib/flujo-servidor.ts`, `components/flujo-renta.tsx`,
+  `components/tengo/panel-pasos.tsx` (mapa de los 4 pasos, `?paso=`), `components/acciones-flujo.tsx` y `components/mi-whatsapp.tsx`;
+  estilos en la sección «Flujo de 4 pasos» de `globals.css`. `responder_reserva` (flujo viejo) sigue en el SQL pero ya no se usa.
 - Entrada en la app: correo + contraseña (registro con nombre, celular, correo y contraseña; Supabase confirma
   por correo). La web entra igual: correo + contraseña, registro completo y el correo solo confirma la cuenta.
 - La ubicación de cada compañía (pin en Tarifas) es la misma del mapa de Buscar equipos y Explorar.

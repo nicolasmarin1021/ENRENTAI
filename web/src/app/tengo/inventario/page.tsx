@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { InventarioVista, type Bloqueo, type Equipo, type Reserva } from "@/components/tengo/inventario-vista";
 import { esYMD, hoyCO, inicioCO } from "@/lib/agenda";
+import { finOcupacion } from "@/lib/flujo";
 import { getSesion } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,7 @@ export default function Inventario({ searchParams }: PageProps<"/tengo/inventari
         <div>
           <h1 className="title-lg">Inventario y agenda</h1>
           <p className="muted">
-            Unidades libres por día para los próximos 14 días. Las solicitudes que marcas como rentadas apartan stock; los
+            Unidades libres por día para los próximos 14 días. Las rentas que confirmas apartan stock hasta que marcas que el equipo volvió; los
             bloqueos sirven para mantenimiento, uso propio o rentas que cerraste por fuera de ENRENTA.
           </p>
         </div>
@@ -56,13 +57,17 @@ async function Contenido({ searchParams }: Pick<PageProps<"/tengo/inventario">, 
       .from("reservas")
       .select("id, codigo, estado, entrega, recogida, modalidad, lugar_nombre, reserva_items(equipo_id, nombre, cantidad)")
       .eq("compania_id", cid)
-      .in("estado", ["confirmada", "en_curso"]) // BETA: solo las rentadas apartan equipo
-      .gte("recogida", inicioCO(hoy).toISOString())
+      // BETA: solo las rentas confirmadas apartan equipo, hasta que la compañía marca que volvió
+      // (después de 0015, las que ya terminaron quedan «completada»).
+      .in("estado", ["confirmada", "en_curso"])
       .order("entrega"),
     supabase.from("bloqueos").select("id, equipo_id, cantidad, desde, hasta, motivo").gte("hasta", new Date().toISOString()).order("desde"),
   ]);
   const equipos = (eqRes.data ?? []) as Equipo[];
-  const reservas = (resRes.data ?? []) as Reserva[];
+  // Si ya debía volver, sigue ocupada hasta mañana a esta hora (igual que unidades_ocupadas en el SQL 0015).
+  const reservas = ((resRes.data ?? []) as Reserva[])
+    .map((r) => ({ ...r, recogida: finOcupacion(r) }))
+    .filter((r) => Date.parse(r.recogida) >= +inicioCO(hoy));
   const bloqueos = (bloqRes.data ?? []) as Bloqueo[];
   const sinBloqueos = Boolean(bloqRes.error);
 

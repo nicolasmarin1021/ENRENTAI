@@ -1569,3 +1569,130 @@ a.foto { display: block; }
 @keyframes m-hdr { to { box-shadow: 0 1px 0 rgba(16, 24, 40, .05), 0 12px 30px -18px rgba(16, 24, 40, .35); } }
 @keyframes m-lectura { to { scale: 1 1; } }
 @keyframes m-cable { 0%, 100% { stroke: var(--accent); } 33% { stroke: #A08BF6; } 66% { stroke: var(--coral); } }
+
+/* ===========================================================================
+   Flujo de 4 pasos de cada renta (Solicitudes → Negociación → Rentado → Reseñas),
+   igual que en la app (mobile/src/componentes/flujo-renta.tsx).
+   Mapa del Panel: components/tengo/panel-pasos.tsx · Línea de cada renta: components/flujo-renta.tsx
+   =========================================================================== */
+.tag.mal { background: var(--bad-soft); color: var(--bad); }
+.dia-tit.mal { color: var(--bad); }
+
+/* Mapa del Panel: los 4 pasos unidos por una línea; se tocan para cambiar */
+.flujo { padding: 0; gap: 0; overflow: hidden; }
+.flujo-mapa { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 16px 8px 0; }
+.fm-paso {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 0 4px 10px; border: 0; background: none; cursor: pointer; color: var(--muted);
+}
+.fm-paso::after { content: ""; position: absolute; left: 18%; right: 18%; bottom: 0; height: 3px; border-radius: 3px; background: transparent; }
+.fm-paso.activo::after { background: var(--ink); }
+.fm-nodo {
+  position: relative; z-index: 1; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%;
+  background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted);
+}
+.fm-paso:hover .fm-nodo { box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--ink); }
+.fm-paso.activo .fm-nodo { background: var(--ink); box-shadow: none; color: #fff; }
+.fm-nodo::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: var(--coral); opacity: 0; }
+.fm-globo {
+  position: absolute; top: -5px; right: -9px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 999px;
+  display: grid; place-items: center; background: var(--muted); color: #fff; font: 700 11px/1 var(--font);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+.fm-paso.activo .fm-globo { background: var(--accent); }
+.fm-paso.alerta .fm-globo { background: var(--coral); }
+.fm-nombre { font-size: 13.5px; font-weight: 500; white-space: nowrap; }
+.fm-paso.activo .fm-nombre { color: var(--ink); font-weight: 700; }
+.fm-tramo {
+  position: absolute; top: 23px; left: calc(50% + 30px); right: calc(-50% + 30px); height: 2px;
+  border-radius: 2px; background: var(--line-strong); overflow: hidden; pointer-events: none;
+}
+.fm-tramo i { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(59, 91, 219, 0), var(--accent)); transform-origin: left; scale: 0 1; }
+.flujo-ayuda { display: grid; gap: 2px; padding: 12px 18px; border-top: 1px solid var(--line); background: var(--surface-2); font-size: 14px; color: var(--muted); }
+.flujo-ayuda b { color: var(--ink); font-size: 13.5px; }
+.flujo-movida .link-btn { font-size: 14px; }
+.flujo-panel { display: grid; gap: 16px; }
+.flujo-cerradas summary { cursor: pointer; padding: 6px 2px; font-size: 13.5px; font-weight: 600; color: var(--muted); }
+.flujo-cerradas[open] summary { margin-bottom: 8px; }
+.flujo-vacio { display: grid; justify-items: center; gap: 8px; color: var(--line-strong); }
+.flujo-vacio p { color: var(--muted); max-width: 52ch; }
+.recordatorio { display: flex; align-items: flex-start; gap: 10px; background: var(--warn-soft); box-shadow: none; }
+.recordatorio svg { flex: none; color: var(--warn); }
+
+/* Línea de cada renta en la tarjeta: 4 puntos con el nombre y la fecha de cada paso */
+.bk-flujo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--surface-2); }
+.bk-flujo > p { font-size: 13.5px; color: var(--ink); }
+.bk-flujo .flujo-linea { max-width: 560px; }
+.bk-flujo.mal { background: var(--bad-soft); }
+.bk-flujo.mal > p { color: var(--bad); }
+.bk-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.flujo-linea { --avance: 0; position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; padding: 0; list-style: none; }
+.flujo-linea::before, .flujo-linea::after { content: ""; position: absolute; top: 15px; left: 12.5%; right: 12.5%; height: 2px; border-radius: 2px; background: var(--line-strong); }
+.flujo-linea::after { background: var(--accent); transform-origin: left; scale: var(--avance) 1; }
+.flujo-linea.cortada::after { background: var(--line-strong); }
+.fl-paso { position: relative; z-index: 1; display: grid; justify-items: center; gap: 2px; text-align: center; min-width: 0; }
+.fl-paso b { margin-top: 2px; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.fl-paso .fine { font-size: 11.5px; }
+.fl-punto { position: relative; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); color: var(--muted); }
+.fl-paso.hecho .fl-punto { background: var(--accent); box-shadow: none; color: #fff; }
+.fl-paso.ahora .fl-punto { background: var(--ink); box-shadow: none; color: #fff; }
+.fl-paso.alarma .fl-punto { background: var(--bad); }
+.fl-paso.corte .fl-punto { background: var(--bad); box-shadow: none; color: #fff; }
+.fl-paso.corte b { color: var(--bad); }
+.fl-paso.luego b { color: var(--muted); font-weight: 500; }
+.fl-paso.ahora .fl-punto::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 50%; background: inherit; opacity: 0; }
+
+/* Línea compacta (4 puntos y el estado) */
+.linea-renta { --avance: 0; display: inline-flex; align-items: center; gap: 10px; font-size: 13px; }
+.lr-pista { position: relative; width: 74px; height: 12px; margin-inline: 5px; }
+.lr-pista::before, .lr-pista::after { content: ""; position: absolute; top: 5px; left: 0; right: 0; height: 2px; border-radius: 2px; background: var(--line); }
+.lr-pista::after { background: var(--accent); transform-origin: left; scale: var(--avance) 1; }
+.linea-renta.cortada .lr-pista::after { background: var(--line-strong); }
+.lr-punto { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line-strong); }
+.lr-punto:nth-child(1) { left: 0; }
+.lr-punto:nth-child(2) { left: 33.33%; }
+.lr-punto:nth-child(3) { left: 66.66%; }
+.lr-punto:nth-child(4) { left: 100%; }
+.lr-punto.hecho { background: var(--accent); box-shadow: none; }
+.lr-punto.ahora { box-shadow: inset 0 0 0 3px var(--accent); }
+.lr-punto.ahora.alarma { box-shadow: inset 0 0 0 3px var(--bad); }
+.lr-punto.corte { background: var(--bad); box-shadow: none; }
+.lr-texto { font-weight: 600; }
+.lr-texto.mal { color: var(--bad); }
+
+/* El cliente cuenta si se concretó */
+.confirma { flex-basis: 100%; display: grid; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--accent-soft); }
+.confirma .row-actions { justify-content: flex-end; }
+.confirma.ok { display: block; background: var(--ok-soft); color: var(--ink); font-size: 14px; }
+
+/* El WhatsApp del cliente */
+.mi-wa { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 14px; padding: 16px 18px; }
+.mi-wa-icono { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--wa); color: #fff; font-size: 18px; align-self: start; }
+.mi-wa-cuerpo { grid-column: 2 / 4; display: grid; gap: 10px; }
+.mi-wa-listo { grid-column: 1 / -1; }
+
+@media (max-width: 760px) {
+  .fm-nombre { font-size: 12px; }
+  .fm-nodo { width: 42px; height: 42px; }
+  .fm-tramo { top: 20px; left: calc(50% + 27px); right: calc(-50% + 27px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Un destello corre por la línea de un paso al siguiente, uno tras otro. */
+  .fm-tramo i { animation: f-corre 2.4s var(--m-sale) infinite; }
+  .fm-paso:nth-child(2) .fm-tramo i { animation-delay: .8s; }
+  .fm-paso:nth-child(3) .fm-tramo i { animation-delay: 1.6s; }
+  /* Los pasos con algo por hacer laten. */
+  .fm-paso.alerta .fm-nodo::before { animation: f-late 1.6s ease-out infinite; }
+  .fm-paso.activo .fm-nodo { animation: f-salta .45s var(--m-rebota); }
+  .fm-globo { animation: f-salta .4s var(--m-rebota); }
+  .flujo-ayuda, .flujo-panel, .flujo-movida { animation: f-aparece .35s var(--m-sale); }
+  /* La línea de cada renta se llena hasta el paso en que va; el paso actual late. */
+  .flujo-linea::after, .lr-pista::after { animation: f-llena .8s .15s var(--m-sale) backwards; }
+  .fl-paso.ahora .fl-punto::before { animation: f-late 1.6s ease-out infinite; }
+}
+@keyframes f-corre { 0% { scale: 0 1; opacity: 1; } 70% { scale: 1 1; opacity: 1; } 100% { scale: 1 1; opacity: 0; } }
+@keyframes f-late { 0% { opacity: .45; scale: 1; } 70%, 100% { opacity: 0; scale: 1.5; } }
+@keyframes f-salta { from { scale: .85; } }
+@keyframes f-aparece { from { opacity: 0; translate: 0 6px; } }
+@keyframes f-llena { from { scale: 0 1; } }

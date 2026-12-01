@@ -5,7 +5,7 @@ import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { enlaceWhatsApp, prepararPestana } from "@/lib/whatsapp";
 
-// El cliente cancela su solicitud (por confirmar o rentada, antes de la entrega).
+// El cliente cancela su solicitud (por confirmar, en negociación o rentada, antes de la entrega).
 export function CancelarReserva({ id }: { id: string }) {
   const router = useRouter();
   const [confirmar, setConfirmar] = useState(false);
@@ -41,69 +41,6 @@ export function CancelarReserva({ id }: { id: string }) {
       )}
       {error && <span className="form-err" role="alert">{error}</span>}
     </div>
-  );
-}
-
-// La compañía marca la solicitud: "Rentada" (aparta el equipo en su agenda) o "No se concretó".
-export function ResponderReserva({ id }: { id: string }) {
-  const router = useRouter();
-  const [noConcreto, setNoConcreto] = useState(false);
-  const [motivo, setMotivo] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState("");
-
-  async function responder(rentada: boolean) {
-    setOcupado(true);
-    setError("");
-    const { error: e } = await createClient().rpc("responder_reserva", {
-      p_id: id,
-      p_aceptar: rentada,
-      p_motivo: rentada ? null : motivo.trim() || null,
-    });
-    setOcupado(false);
-    if (e) {
-      setError(e.message || "No pudimos guardar. Intenta de nuevo.");
-      return;
-    }
-    router.refresh();
-  }
-
-  if (noConcreto) {
-    return (
-      <div className="form">
-        <div className="field">
-          <label htmlFor={`motivo-${id}`}>Motivo (opcional, lo ve el cliente)</label>
-          <input
-            id={`motivo-${id}`}
-            maxLength={500}
-            placeholder="Ej.: ese fin de semana el equipo ya estaba comprometido"
-            value={motivo}
-            onChange={(e) => setMotivo(e.target.value)}
-          />
-        </div>
-        <div className="row-actions">
-          <button type="button" className="btn danger solid" onClick={() => responder(false)} disabled={ocupado}>
-            {ocupado ? "Guardando…" : "Marcar como no concretada"}
-          </button>
-          <button type="button" className="link-btn" onClick={() => setNoConcreto(false)} disabled={ocupado}>
-            Volver
-          </button>
-        </div>
-        {error && <p className="form-err" role="alert">{error}</p>}
-      </div>
-    );
-  }
-
-  return (
-    <>
-      {error && <span className="form-err" role="alert">{error}</span>}
-      <button type="button" className="btn" onClick={() => setNoConcreto(true)} disabled={ocupado}>
-        No se concretó
-      </button>
-      <button type="button" className="btn primary" onClick={() => responder(true)} disabled={ocupado}>
-        {ocupado ? "Guardando…" : "Marcar como rentada"}
-      </button>
-    </>
   );
 }
 

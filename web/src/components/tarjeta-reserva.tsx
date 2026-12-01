@@ -1,8 +1,18 @@
 import { ESTADOS_RESERVA } from "@/lib/cobro";
+import { negociacionDemorada, porVolver, queSigueCliente, queSigueCompania } from "@/lib/flujo";
 import { fechaCO, pesos, rangoCO } from "@/lib/medellin";
-import { CancelarReserva, ResponderReserva } from "./acciones-reserva";
+import {
+  AccionesNegociacion,
+  AccionesRentado,
+  AccionesSolicitud,
+  CalificarCliente,
+  ConfirmarCliente,
+  type CalificacionInicial,
+} from "./acciones-flujo";
+import { CancelarReserva } from "./acciones-reserva";
 import { BotonPDF } from "./boton-pdf";
 import { BotonPreguntar } from "./boton-preguntar";
+import { LineaRenta } from "./flujo-renta";
 import { CalificarCompania } from "./resenas";
 
 export type ReservaFila = {
@@ -27,6 +37,10 @@ export type ReservaFila = {
   total: number;
   nota: string | null;
   motivo_rechazo: string | null;
+  aceptada_en?: string | null; // SQL 0015: fechas de cada paso
+  cerrada_en?: string | null;
+  devuelta_en?: string | null;
+  cliente_confirma?: boolean | null; // SQL 0016: lo que dijo el cliente en la negociación
   cliente_nombre: string;
   compania_id: string;
   creado: string;
@@ -44,18 +58,24 @@ export const SELECT_RESERVA =
 
 const km = (n: number | null) => (n === null ? null : `${String(Math.round(Number(n) * 10) / 10).replace(".", ",")} km`);
 
-// Una solicitud vista por el cliente o por la compañía (BETA: precio de referencia, sin cobros de ENRENTA).
+// Una solicitud vista por el cliente o por la compañía (BETA: precio de referencia, sin cobros de ENRENTA),
+// con la línea de sus 4 pasos y lo que se puede hacer en el paso en que va.
 export function TarjetaReserva({
   r,
   vista,
   resena = null,
+  calificacion = null,
   identidadVerificada = false,
 }: {
   r: ReservaFila;
   vista: "cliente" | "compania";
   resena?: { estrellas: number; comentario: string | null } | null; // la reseña del cliente, si ya calificó
+  calificacion?: CalificacionInicial; // la que la compañía le dejó al cliente (SQL 0011)
   identidadVerificada?: boolean; // un admin revisó la cédula de quien pidió (SQL 0012)
 }) {
+  const ahora = new Date().getTime(); // (Date.now no se permite al dibujar)
+  const atrasada = porVolver(r, ahora);
+  const salio = Date.parse(r.entrega) <= ahora;
   const est = ESTADOS_RESERVA[r.estado] ?? { texto: r.estado, tono: "" };
   const referencia = r.alquiler + r.transporte + r.tecnico;
   const futura = new Date(r.entrega) > new Date();
@@ -76,6 +96,20 @@ export function TarjetaReserva({
           {rangoCO(r.entrega, r.recogida)} · {r.dias} {r.dias === 1 ? "día" : "días"}
         </span>
       </header>
+
+      {/* En qué paso va y qué sigue */}
+      <div className={`bk-flujo${atrasada && vista === "compania" ? " mal" : ""}`}>
+        <LineaRenta r={r} detalle />
+        <p>
+          {vista === "compania" ? queSigueCompania(r, ahora) : queSigueCliente(r, ahora)}
+          {vista === "compania" && r.estado === "aceptada" && (r.cliente_confirma || negociacionDemorada(r, ahora)) && (
+            <span className="bk-chips">
+              {r.cliente_confirma && <span className="tag sm ok">✓ El cliente dice que sí se concretó</span>}
+              {negociacionDemorada(r, ahora) && <span className="tag sm warn">⏰ Define si se concretó</span>}
+            </span>
+          )}
+        </p>
+      </div>
 
       <div className="bk-body">
         <div className="bk-col">
@@ -137,7 +171,11 @@ export function TarjetaReserva({
           {puedeCalificar && (
             <CalificarCompania reservaId={r.id} compania={r.companias?.nombre ?? "la compañía"} inicial={resena} />
           )}
-          {vista === "compania" && (r.estado === "pendiente" || r.estado === "aceptada") && <ResponderReserva id={r.id} />}
+          {vista === "compania" && r.estado === "pendiente" && <AccionesSolicitud r={r} />}
+          {vista === "compania" && r.estado === "aceptada" && <AccionesNegociacion r={r} />}
+          {vista === "compania" && (r.estado === "confirmada" || r.estado === "en_curso") && salio && <AccionesRentado r={r} />}
+          {vista === "compania" && r.estado === "completada" && <CalificarCliente r={r} inicial={calificacion} />}
+          {vista === "cliente" && r.estado === "aceptada" && <ConfirmarCliente r={r} />}
           {(
             <BotonPDF
               texto="Cotización PDF"

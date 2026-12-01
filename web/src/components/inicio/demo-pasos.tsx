@@ -29,15 +29,15 @@ const PASOS = [
     Escena: EscenaMapa,
   },
   {
-    titulo: "Cotiza por WhatsApp",
-    texto: "Con un clic se abre WhatsApp con tu rider, fechas y lugar ya escritos. El precio final lo acuerdas con la compañía.",
+    titulo: "Envía tu solicitud",
+    texto: "Con un clic le llega tu rider a la compañía. Si la acepta, te escribe por WhatsApp y acuerdan el precio final.",
     nota: "El mensaje ya va escrito",
     lado: "izq",
     Escena: EscenaWhatsApp,
   },
   {
     titulo: "Queda apartado",
-    texto: "Cuando la compañía marca tu solicitud como rentada, el equipo queda reservado para ti. Descarga la cotización en PDF.",
+    texto: "Cuando la compañía confirma la renta, el equipo queda reservado para ti. Descarga la cotización en PDF.",
     nota: "Tu cotización, lista en PDF",
     lado: "der",
     Escena: EscenaApartado,

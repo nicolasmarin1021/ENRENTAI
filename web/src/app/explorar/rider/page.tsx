@@ -18,5 +18,5 @@ export default function Rider() {
 async function Contenido() {
   await connection();
   const [catalogo, s] = await Promise.all([getCatalogo(), getSesion()]);
-  return <RiderVista catalogo={catalogo} conSesion={s !== null} nombreCliente={s?.nombre ?? ""} />;
+  return <RiderVista catalogo={catalogo} uid={s?.id ?? null} nombreCliente={s?.nombre ?? ""} whatsapp={s?.whatsapp ?? null} />;
 }

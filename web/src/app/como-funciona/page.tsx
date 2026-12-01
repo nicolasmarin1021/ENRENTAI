@@ -12,15 +12,15 @@ export const metadata: Metadata = {
 
 const CLIENTE = [
   { t: "Arma tu rider", x: "Elige qué necesitas, las fechas y el lugar del show. El mapa te muestra las compañías con equipo libre." },
-  { t: "Cotiza por WhatsApp", x: "Con un clic se abre WhatsApp con tu rider, fechas y lugar ya escritos." },
+  { t: "Envía tu solicitud", x: "Con un clic le llega tu rider a la compañía. Si la acepta, te escribe por WhatsApp con todo el resumen." },
   { t: "Acuerda con la compañía", x: "Precio final, forma de pago, entrega y recogida." },
-  { t: "Queda apartado", x: "Cuando la compañía marca tu solicitud como rentada, el equipo queda reservado para ti." },
+  { t: "Queda apartado", x: "Cuando la compañía confirma la renta, el equipo queda reservado para ti." },
 ];
 
 const COMPANIA = [
   { t: "Registra tu compañía", x: "Con tu WhatsApp, que es donde te llegan las cotizaciones." },
   { t: "Publica tu inventario", x: "Fotos, unidades y precio por día, más tus tarifas de transporte y técnico." },
-  { t: "Responde y aparta", x: "Cuando cierres el trato, marca la solicitud como rentada para apartar el equipo en tu agenda." },
+  { t: "Acepta y aparta", x: "Acepta la solicitud y escríbele al cliente por WhatsApp. Cuando cierren el trato, marca «Renta confirmada» para apartar el equipo; cuando vuelva, márcalo como devuelto." },
 ];
 
 const CONDICIONES = [

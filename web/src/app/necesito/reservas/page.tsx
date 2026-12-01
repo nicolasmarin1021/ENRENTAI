@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Fragment, Suspense } from "react";
-import { SELECT_RESERVA, TarjetaReserva, type ReservaFila } from "@/components/tarjeta-reserva";
+import { TarjetaReserva, type ReservaFila } from "@/components/tarjeta-reserva";
 import { AccesoMensajes } from "@/components/acceso-mensajes";
+import { MiWhatsApp } from "@/components/mi-whatsapp";
+import { esRentada } from "@/lib/flujo";
+import { leerReservas } from "@/lib/flujo-servidor";
 import { agruparPorDia } from "@/lib/medellin";
 import { getSesion } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
@@ -10,8 +13,9 @@ import { createClient } from "@/lib/supabase/server";
 export const metadata: Metadata = { title: "Mis solicitudes" };
 
 const ACTIVAS = ["pendiente", "aceptada", "confirmada", "en_curso"];
-// Activa: por confirmar o rentada y todavía no ha pasado la recogida (las ya terminadas van al historial).
-const esActiva = (r: ReservaFila) => ACTIVAS.includes(r.estado) && Date.parse(r.recogida) >= Date.now();
+// Activa: sigue en el flujo y no ha pasado la recogida; una renta confirmada sigue activa hasta que
+// la compañía marca que el equipo volvió (las ya terminadas van al historial).
+const esActiva = (r: ReservaFila) => ACTIVAS.includes(r.estado) && (Date.parse(r.recogida) >= Date.now() || esRentada(r));
 const RENTADA = ["confirmada", "en_curso", "completada"];
 
 export default function MisReservas({ searchParams }: PageProps<"/necesito/reservas">) {
@@ -36,19 +40,15 @@ async function Lista({ searchParams }: Pick<PageProps<"/necesito/reservas">, "se
     );
   }
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("reservas")
-    .select(SELECT_RESERVA)
-    .eq("cliente", s.id)
-    .order("entrega", { ascending: true });
+  const { data: todas, error } = await leerReservas(supabase, "cliente", s.id);
 
   const encabezado = (
     <div className="page-hd">
       <div>
         <h1 className="title-lg">Mis solicitudes</h1>
         <p className="muted">
-          Lo que has agendado{s.nombre ? `, ${s.nombre}` : ""}, por el día en que lo pediste. Cuando la compañía marca una
-          como rentada, el equipo queda apartado para ti.
+          Lo que has agendado{s.nombre ? `, ${s.nombre}` : ""}, paso a paso. Si la compañía acepta tu solicitud, te escribe
+          por WhatsApp; cuando confirma la renta, el equipo queda apartado para ti.
         </p>
       </div>
     </div>
@@ -66,7 +66,6 @@ async function Lista({ searchParams }: Pick<PageProps<"/necesito/reservas">, "se
       </>
     );
   }
-  const todas = (data ?? []) as unknown as ReservaFila[];
   const activas = todas.filter(esActiva);
   const pasadas = todas.filter((r) => !esActiva(r));
   const lista = historial ? pasadas : activas;
@@ -86,6 +85,14 @@ async function Lista({ searchParams }: Pick<PageProps<"/necesito/reservas">, "se
       <Suspense fallback={null}>
         <AccesoMensajes lado="cliente" />
       </Suspense>
+      {activas.length > 0 && (
+        <MiWhatsApp
+          uid={s.id}
+          inicial={s.whatsapp}
+          soloSiFalta
+          motivo="Las compañías que acepten tus solicitudes te escriben por WhatsApp. Sin tu número no te pueden contactar."
+        />
+      )}
       {!historial && pasadas.some((r) => RENTADA.includes(r.estado) && !resenas.has(r.id)) && (
         <p className="note">
           Tienes rentas que ya terminaron sin calificar.{" "}
@@ -115,7 +122,7 @@ async function Lista({ searchParams }: Pick<PageProps<"/necesito/reservas">, "se
         <div className="card empty-rider">
           <p className="muted">
             {historial
-              ? "Aquí verás las rentas que ya terminaron (para calificar a la compañía), las que no se concretaron y las que cancelaste."
+              ? "Aquí verás las rentas que ya terminaron (para calificar a la compañía), las que no siguieron y las que cancelaste."
               : "No tienes solicitudes activas."}
           </p>
           {!historial && <Link href="/explorar" className="btn primary">Buscar equipos</Link>}

@@ -15,7 +15,6 @@ import {
   conCantidad,
   diasDeRenta,
   direccionCompleta,
-  nombreConCiudad,
   usePedido,
   type GuardarPedido,
   type ItemRider,
@@ -24,29 +23,35 @@ import {
 } from "@/lib/pedido";
 import { textoResumen } from "@/lib/resenas";
 import { createClient } from "@/lib/supabase/client";
-import { enlaceWhatsApp, mensajeSolicitud, prepararPestana } from "@/lib/whatsapp";
 import { BotonPDF } from "../boton-pdf";
+import { MiWhatsApp } from "../mi-whatsapp";
 import { HORAS, lugaresDe } from "./pasos";
 import { FichaEquipo, type Rider } from "./vista-mapa";
 
 type Linea = { i: ItemRider; e: EquipoPublico };
 type Grupo = { c: CompaniaPublica; lineas: Linea[]; op: OpcionesCompania; modalidad: "entrega" | "retiro"; cobro: ReturnType<typeof calcularCobro> };
-type Resultado = { compania: string; codigo?: string; url?: string; error?: string };
+type Resultado = { compania: string; codigo?: string; error?: string };
 
 const fechaLarga = (s: string) =>
   new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric", month: "short" }).format(new Date(s)).replace(".", "");
 
 // Tu rider: la lista de equipos para un show. En la BETA, cada compañía recibe su propia
-// solicitud por WhatsApp y el precio y el pago se acuerdan con ella.
+// solicitud en ENRENTA; si la acepta, le escribe al cliente por WhatsApp con el resumen y ahí
+// acuerdan el precio y el pago (igual que en la app).
 export function RiderVista({
   catalogo,
-  conSesion,
+  uid,
   nombreCliente,
+  whatsapp: whatsappInicial,
 }: {
   catalogo: Catalogo;
-  conSesion: boolean;
+  uid: string | null; // null = sin sesión
   nombreCliente: string;
+  whatsapp: string | null; // el WhatsApp del cliente (a él le escribe la compañía)
 }) {
+  const conSesion = uid !== null;
+  const [whatsapp, setWhatsapp] = useState(whatsappInicial);
+  const [faltaWa, setFaltaWa] = useState(false); // tocó «Agendar» sin tener su WhatsApp
   const router = useRouter();
   const [pedido, guardar] = usePedido();
   const [resultados, setResultados] = useState<Resultado[]>([]);
@@ -100,9 +105,14 @@ export function RiderVista({
   const suma = (k: "alquiler" | "transporte" | "tecnico") => grupos.reduce((a, g) => a + g.cobro[k], 0);
   const falta = (g: Grupo) => g.lineas.some(({ i, e }) => i.cantidad > libres(e));
 
-  // Crea la solicitud y abre WhatsApp con el mensaje ya escrito para esa compañía.
+  // Crea la solicitud en ENRENTA (no abre WhatsApp): la compañía la acepta o la rechaza en su
+  // Panel y, si la acepta, es ella quien le escribe al cliente por WhatsApp.
   async function cotizar(g: Grupo) {
-    const pestana = prepararPestana();
+    if (!whatsapp) {
+      setFaltaWa(true);
+      document.getElementById("mi-wa")?.focus();
+      return;
+    }
     setEnviando(g.c.id);
     const { data, error } = await createClient().rpc("crear_solicitud", {
       p_compania: g.c.id,
@@ -120,7 +130,6 @@ export function RiderVista({
     setEnviando(null);
     const otros = (r: Resultado[]) => r.filter((x) => x.compania !== g.c.nombre);
     if (error) {
-      pestana.cerrar();
       const texto =
         error.code === "PGRST202"
           ? "Falta ejecutar el SQL 0008_beta_conexion.sql en Supabase."
@@ -130,24 +139,8 @@ export function RiderVista({
       setResultados((r) => [...otros(r), { compania: g.c.nombre, error: texto }]);
       return;
     }
-    const d = data as { codigo: string; whatsapp: string };
-    const url = enlaceWhatsApp(
-      d.whatsapp,
-      mensajeSolicitud({
-        compania: g.c.nombre,
-        codigo: d.codigo,
-        entrega: aISO(pedido.entrega),
-        recogida: aISO(pedido.recogida),
-        lugar: nombreConCiudad(lugar!),
-        modalidad: g.modalidad,
-        tecnico: g.cobro.tecnico > 0 ? g.c.tecnico_nombre ?? "técnico" : null,
-        items: g.lineas.map(({ i, e }) => ({ nombre: e.nombre, cantidad: i.cantidad })),
-        referencia: referencia(g),
-        nota: pedido.nota,
-      }),
-    );
-    pestana.ir(url);
-    setResultados((r) => [...otros(r), { compania: g.c.nombre, codigo: d.codigo, url }]);
+    const d = data as { codigo: string };
+    setResultados((r) => [...otros(r), { compania: g.c.nombre, codigo: d.codigo }]);
     // Los equipos de esa compañía salen del rider: ya quedaron en la solicitud.
     guardar((p) => {
       const { [g.c.id]: _fuera, ...opciones } = p.opciones;
@@ -179,20 +172,34 @@ export function RiderVista({
       {resultados.map((r) =>
         r.codigo ? (
           <p key={r.compania} className="form-ok" role="status">
-            Solicitud <b>{r.codigo}</b> lista para {r.compania}: envía el mensaje para que te responda.{" "}
-            {r.url && (
-              <a href={r.url} target="_blank" rel="noreferrer">
-                Abrir de nuevo
-              </a>
-            )}
-            {" · "}
-            <Link href="/necesito/reservas">Ver mis solicitudes</Link>
+            Solicitud <b>{r.codigo}</b> enviada a {r.compania}. Si la acepta, te escribe por WhatsApp con el resumen para
+            cuadrar los detalles. El equipo queda apartado cuando confirme la renta. <Link href="/necesito/reservas">Ver cómo va</Link>
           </p>
         ) : (
           <p key={r.compania} className="form-err" role="alert">
             {r.compania}: {r.error}
           </p>
         ),
+      )}
+
+      {uid && pedido.rider.length > 0 && (
+        <>
+          {faltaWa && !whatsapp && (
+            <p className="form-err" role="alert">
+              Para agendar, primero agrega tu WhatsApp aquí abajo.
+            </p>
+          )}
+          <MiWhatsApp
+            uid={uid}
+            inicial={whatsapp}
+            soloSiFalta
+            motivo="Cuando una compañía acepte tu solicitud, te escribe a este número con el resumen de tu rider."
+            onGuardado={(n) => {
+              setWhatsapp(n);
+              setFaltaWa(false);
+            }}
+          />
+        </>
       )}
 
       {huerfanos.length > 0 && (
@@ -380,8 +387,8 @@ export function RiderVista({
                   <b>Cómo funciona</b>
                   <ol>
                     <li>Agendas: a la compañía le llega tu rider con fechas y lugar.</li>
-                    <li>Acuerdan directamente el precio final y la forma de pago.</li>
-                    <li>La compañía marca la solicitud como rentada y el equipo queda apartado para ti.</li>
+                    <li>Si la acepta, te escribe por WhatsApp y acuerdan el precio final y la forma de pago.</li>
+                    <li>La compañía confirma la renta y el equipo queda apartado para ti.</li>
                   </ol>
                   <Link href="/como-funciona">Más sobre la BETA</Link>
                 </div>

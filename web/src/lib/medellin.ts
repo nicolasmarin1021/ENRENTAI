@@ -36,7 +36,7 @@ export const fechaCO = (iso: string) =>
     hourCycle: "h23",
   }).format(new Date(iso));
 
-const diaCO = (iso: string) =>
+export const diaCO = (iso: string) =>
   new Intl.DateTimeFormat("es-CO", { timeZone: "America/Bogota", weekday: "short", day: "numeric", month: "short" }).format(
     new Date(iso),
   );

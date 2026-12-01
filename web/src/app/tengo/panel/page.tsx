@@ -1,31 +1,31 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { SELECT_RESERVA, type ReservaFila } from "@/components/tarjeta-reserva";
+import type { ReservaFila } from "@/components/tarjeta-reserva";
 import { PanelVista, type BloqueoPanel } from "@/components/tengo/panel-vista";
+import { esRentada, type Paso } from "@/lib/flujo";
+import { calificacionesDeCompania, leerReservas } from "@/lib/flujo-servidor";
 import { SELECT_RESENA, type Resena } from "@/lib/resenas";
 import { getSesion } from "@/lib/sesion";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Panel" };
 
-// Las solicitudes que se ven arriba en el panel: las por confirmar y las rentadas que aún no terminan.
-const visibleEnPanel = (r: ReservaFila) =>
-  r.estado === "pendiente" || r.estado === "aceptada" || ((r.estado === "confirmada" || r.estado === "en_curso") && Date.parse(r.recogida) >= Date.now());
+// Las solicitudes que siguen en el flujo (para buscar si el cliente tiene la identidad verificada).
+const enCurso = (r: ReservaFila) => ["pendiente", "aceptada", "completada"].includes(r.estado) || esRentada(r);
 
-export default function Panel() {
+export default function Panel({ searchParams }: PageProps<"/tengo/panel">) {
   return (
     <section className="pagina-ancha">
       <Suspense fallback={<p className="muted">Cargando tu panel…</p>}>
-        <Contenido />
+        <Contenido searchParams={searchParams} />
       </Suspense>
     </section>
   );
 }
 
-
-async function Contenido() {
-  const s = await getSesion();
+async function Contenido({ searchParams }: Pick<PageProps<"/tengo/panel">, "searchParams">) {
+  const [sp, s] = await Promise.all([searchParams, getSesion()]);
   if (!s) {
     return (
       <div className="card">
@@ -45,25 +45,27 @@ async function Contenido() {
 
   const supabase = await createClient();
   const cid = s.compania.id;
-  const [{ data: c }, resRes, { data: eqs }, bloqRes, { data: rs }] = await Promise.all([
+  const [{ data: c }, resRes, { data: eqs }, bloqRes, { data: rs }, calificadas] = await Promise.all([
     supabase.from("companias").select("*").eq("id", cid).single(),
-    supabase.from("reservas").select(SELECT_RESERVA).eq("compania_id", cid).order("entrega"),
+    leerReservas(supabase, "compania_id", cid),
     supabase.from("equipos").select("id, unidades").eq("compania_id", cid),
     supabase.from("bloqueos").select("equipo_id, cantidad, desde, hasta"),
     // Si las reseñas aún no existen en la base de datos (falta 0009), la lista queda vacía.
     supabase.from("resenas").select(SELECT_RESENA).eq("compania_id", cid).order("creado", { ascending: false }).limit(20),
+    calificacionesDeCompania(supabase, cid),
   ]);
   if (!c) return <p className="form-err">No pudimos cargar tu compañía. Recarga la página.</p>;
 
-  // Clientes con la identidad verificada (SQL 0012), solo de las solicitudes que se ven arriba.
-  const reservas = (resRes.data ?? []) as unknown as ReservaFila[];
+  // Clientes con la identidad verificada (SQL 0012), solo de las solicitudes que siguen en el flujo.
+  const reservas = resRes.data;
   const perfiles = await Promise.all(
-    reservas.filter(visibleEnPanel).map(async (r) => {
+    reservas.filter(enCurso).map(async (r) => {
       const { data } = await supabase.rpc("perfil_de_solicitud", { p_reserva: r.id });
       return (data as { identidad_verificada?: boolean } | null)?.identidad_verificada ? r.id : null;
     }),
   );
   const verificados = perfiles.filter((id): id is string => id !== null);
+  const paso = Number(sp.paso);
 
   return (
     <PanelVista
@@ -73,6 +75,9 @@ async function Contenido() {
       bloqueos={(bloqRes.data ?? []) as BloqueoPanel[]}
       resenas={(rs ?? []) as Resena[]}
       verificados={verificados}
+      calificadas={calificadas}
+      faltaSql={resRes.faltaSql}
+      paso={[0, 1, 2, 3].includes(paso) ? (paso as Paso) : null}
     />
   );
 }
