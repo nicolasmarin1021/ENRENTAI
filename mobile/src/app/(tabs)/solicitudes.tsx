@@ -1,23 +1,22 @@
 import { router, useFocusEffect } from "expo-router";
-import { Fragment, useCallback, useState } from "react";
+import { useCallback, useState } from "react";
 import { AccesoMensajes } from "@/componentes/acceso-mensajes";
-import { MiWhatsApp } from "@/componentes/mi-whatsapp";
-import { TarjetaSolicitud, type MiResena } from "@/componentes/tarjeta-solicitud";
-import { tituloDiaCO } from "@/lib/formato";
-import { esActiva, leerReservas, RENTADA, type ReservaFila } from "@/lib/reservas";
+import { VistaSolicitudes } from "@/componentes/mis-solicitudes";
+import { type MiResena } from "@/componentes/tarjeta-solicitud";
+import { leerReservas, RENTADA, type ReservaFila } from "@/lib/reservas";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
-import { Aviso, Boton, Cargando, Encabezado, Pantalla, Segmentos, Tarjeta, Texto } from "@/ui/base";
+import { Boton, Encabezado, Pantalla, Tarjeta, Texto } from "@/ui/base";
 
 // Mis solicitudes: lo que el cliente pidió desde su rider y en qué paso va cada una
-// (enviada → aceptada → renta confirmada → equipo devuelto).
+// (enviada → aceptada → renta confirmada → equipo devuelto). Aquí se cargan los datos; lo que se
+// ve está en componentes/mis-solicitudes.tsx.
 export default function Solicitudes() {
-  const { usuario, nombre, listo } = useSesion();
+  const { usuario, listo } = useSesion();
   const [filas, setFilas] = useState<ReservaFila[]>([]);
   const [resenas, setResenas] = useState<Map<string, MiResena>>(new Map());
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
-  const [ver, setVer] = useState<"activas" | "historial">("activas");
   const [ahora, setAhora] = useState(() => Date.now());
 
   // silencioso: al volver a la pestaña se actualiza sin mostrar la ruedita de recarga.
@@ -63,56 +62,15 @@ export default function Solicitudes() {
     );
   }
 
-  // Por el día en que se hizo la solicitud: la más reciente primero (Hoy, Ayer, fechas anteriores…).
-  const masReciente = (a: ReservaFila, b: ReservaFila) => b.creado.localeCompare(a.creado);
-  const activas = filas.filter((r) => esActiva(r, ahora)).sort(masReciente);
-  const pasadas = filas.filter((r) => !esActiva(r, ahora)).sort(masReciente);
-  const lista = ver === "activas" ? activas : pasadas;
-  const sinCalificar = pasadas.some((r) => RENTADA.includes(r.estado) && !resenas.has(r.id));
-
   return (
-    <Pantalla refrescando={cargando && filas.length > 0} onRefrescar={cargar}>
-      <Encabezado
-        titulo="Mis solicitudes"
-        sub={`Lo que pediste${nombre ? `, ${nombre}` : ""}, paso a paso. Si la compañía acepta tu solicitud, te escribe por WhatsApp; cuando confirma la renta, el equipo queda apartado para ti.`}
-      />
-      <AccesoMensajes lado="cliente" />
-      {activas.length ? (
-        <MiWhatsApp soloSiFalta motivo="Las compañías que acepten tus solicitudes te escriben por WhatsApp. Sin tu número no te pueden contactar." />
-      ) : null}
-      {sinCalificar && ver === "activas" ? (
-        <Aviso tono="acento" texto="Tienes rentas que ya terminaron sin calificar. Califica a la compañía para ayudar a otros clientes.">
-          <Boton titulo="Ver historial" chico tipo="secundario" onPress={() => setVer("historial")} />
-        </Aviso>
-      ) : null}
-      <Segmentos
-        opciones={[
-          { id: "activas", texto: `Activas · ${activas.length}` },
-          { id: "historial", texto: `Historial · ${pasadas.length}` },
-        ]}
-        valor={ver}
-        onCambio={setVer}
-      />
-      {error ? <Aviso tono="mal" texto={error} /> : null}
-      {cargando && !filas.length ? (
-        <Cargando texto="Cargando tus solicitudes…" />
-      ) : lista.length ? (
-        lista.map((r, i) => (
-          <Fragment key={r.id}>
-            {i === 0 || tituloDiaCO(lista[i - 1].creado, ahora) !== tituloDiaCO(r.creado, ahora) ? <Texto v="etiqueta">{tituloDiaCO(r.creado, ahora)}</Texto> : null}
-            <TarjetaSolicitud r={r} vista="cliente" resena={resenas.get(r.id) ?? null} ahora={ahora} onCambio={() => void cargar()} />
-          </Fragment>
-        ))
-      ) : (
-        <Tarjeta>
-          <Texto tono="#5A6072">
-            {ver === "historial"
-              ? "Aquí verás las rentas que ya terminaron (para calificar a la compañía), las que no siguieron y las que cancelaste."
-              : "No tienes solicitudes activas."}
-          </Texto>
-          {ver === "activas" ? <Boton titulo="Buscar equipos" onPress={() => router.navigate("/buscar")} /> : null}
-        </Tarjeta>
-      )}
-    </Pantalla>
+    <VistaSolicitudes
+      filas={filas}
+      resenas={resenas}
+      ahora={ahora}
+      cargando={cargando}
+      error={error}
+      mensajes={<AccesoMensajes lado="cliente" compacto />}
+      onRecargar={() => void cargar()}
+    />
   );
 }

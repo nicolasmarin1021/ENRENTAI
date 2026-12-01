@@ -152,8 +152,11 @@ function etapas(r: ReservaFila, ahora: number) {
   return { paso, cortada, volver, nombres };
 }
 
-export function LineaRenta({ r, ahora, detalle = false }: { r: ReservaFila; ahora: number; detalle?: boolean }) {
-  const { paso, cortada, volver, nombres } = etapas(r, ahora);
+// texto: lo que dice la línea compacta, si no es el de la compañía (p. ej. el cliente ve «Esperando respuesta»).
+export function LineaRenta({ r, ahora, detalle = false, texto: propio }: { r: ReservaFila; ahora: number; detalle?: boolean; texto?: string }) {
+  const { paso, cortada, volver: atrasada, nombres } = etapas(r, ahora);
+  // Con un texto propio (el del cliente) no se marca en rojo que el equipo ya debía volver.
+  const volver = atrasada && !propio;
   const terminada = r.estado === "completada";
   // La línea se llena (con movimiento) hasta el paso en el que va.
   const llenar = useAparecer(120, 700);
@@ -164,7 +167,7 @@ export function LineaRenta({ r, ahora, detalle = false }: { r: ReservaFila; ahor
 
   if (!detalle) {
     const actual = nombres[paso];
-    const texto = cortada ? actual.corte : terminada ? "Devuelto" : actual.ahora;
+    const texto = propio ?? (cortada ? actual.corte : terminada ? "Devuelto" : actual.ahora);
     return (
       <View style={estilos.compacta} accessibilityLabel={`Paso ${paso + 1} de 4: ${texto}`}>
         <View style={estilos.pista}>
@@ -193,7 +196,7 @@ export function LineaRenta({ r, ahora, detalle = false }: { r: ReservaFila; ahor
         </View>
         <Texto v="fino" peso={600} tono={cortada || volver ? color.mal : color.tinta} numberOfLines={1} style={{ flexShrink: 1 }}>
           {texto}
-          {!cortada && r.estado === "aceptada" && r.aceptada_en ? <Texto v="fino"> · aceptada {hace(r.aceptada_en, ahora)}</Texto> : null}
+          {!propio && !cortada && r.estado === "aceptada" && r.aceptada_en ? <Texto v="fino"> · aceptada {hace(r.aceptada_en, ahora)}</Texto> : null}
         </Texto>
       </View>
     );

@@ -1,15 +1,17 @@
-import { useEffect, useState } from "react";
-import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState, type ReactNode } from "react";
+import { Alert, Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { aceptarSolicitud, cerrarNegociacion, clienteConfirmar, escribirAlCliente, marcarDevuelta, rechazarSolicitud } from "@/lib/flujo";
-import { diaCO, fechaCO, pesos, plural, rangoCO } from "@/lib/formato";
+import { diaCO, fechaCO, pesos, plural, rangoDiasCO } from "@/lib/formato";
 import { perfilDeSolicitud, type PerfilCliente } from "@/lib/perfil";
-import { ESTADOS_RESERVA, porVolver, RENTADA, referencia, type Paso, type ReservaFila } from "@/lib/reservas";
+import { ESTADOS_RESERVA, pasoDe, porVolver, RENTADA, referencia, type Paso, type ReservaFila } from "@/lib/reservas";
 import { mensajeError, supabase } from "@/lib/supabase";
 import { usePreguntar } from "@/lib/chat";
 import { compartirCotizacion, cotizacionDeSolicitud } from "@/lib/cotizacion";
-import { Aviso, Boton, Campo, Etiqueta, Fila, Tarjeta, Texto } from "@/ui/base";
+import { Aviso, Boton, Campo, Etiqueta, Fila, Texto } from "@/ui/base";
 import { Estrellas, Icono, IconoWhatsApp } from "@/ui/iconos";
-import { color, fuente, radio } from "@/tema";
+import { Aparece, usePresion } from "@/ui/movimiento";
+import { Ventana } from "@/ui/ventana";
+import { color, fuente, radio, sombra } from "@/tema";
 import { CalificarCliente } from "./calificar-cliente";
 import { LineaRenta } from "./flujo-renta";
 import { TarjetaPerfil } from "./perfil-cliente";
@@ -32,7 +34,8 @@ function confirmar(titulo: string, texto: string, accion: string, si: () => void
   ]);
 }
 
-// Una solicitud vista por el cliente o por la compañía (BETA: precio de referencia, sin cobros de ENRENTA).
+// Una solicitud vista por el cliente (tarjeta en Mis solicitudes) o por la compañía (dentro de la
+// ventana que se abre desde el Panel). BETA: precio de referencia, sin cobros de ENRENTA.
 export function TarjetaSolicitud({
   r,
   vista,
@@ -48,14 +51,279 @@ export function TarjetaSolicitud({
   novedad?: boolean; // la compañía llega desde «Hubo una novedad»: abre la calificación en «Algo pasó»
   onCambio: (c?: Cambio) => void; // recargar la lista después de una acción
 }) {
-  const [detalle, setDetalle] = useState(false);
+  return vista === "cliente" ? (
+    <SolicitudCliente r={r} resena={resena} ahora={ahora} onCambio={onCambio} />
+  ) : (
+    <SolicitudCompania r={r} ahora={ahora} novedad={novedad} onCambio={onCambio} />
+  );
+}
+
+// La cotización formal en PDF (la misma que en la web), siempre disponible en la solicitud.
+async function bajarCotizacion(r: ReservaFila) {
+  return compartirCotizacion(cotizacionDeSolicitud(r));
+}
+
+// ---------------------------------------------------------------- Vista del cliente
+// En la tarjeta, solo lo importante: compañía, precio, fechas, show, equipos, en qué paso va y la
+// acción que toca (decir si se concretó o calificar). Al tocarla se abre el detalle con lo demás:
+// los 4 pasos con fechas, logística, desglose, conversar, cotización en PDF y cancelar.
+function SolicitudCliente({ r, resena, ahora, onCambio }: { r: ReservaFila; resena: MiResena | null; ahora: number; onCambio: (c?: Cambio) => void }) {
+  const [abierta, setAbierta] = useState(false);
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+  const chat = usePreguntar();
+  const { escala, onPressIn, onPressOut } = usePresion(0.98);
+
+  const compania = r.companias?.nombre ?? "Compañía";
+  const { cortada } = pasoDe(r);
+  const futura = Date.parse(r.entrega) > ahora;
+  const enCurso = ["pendiente", "aceptada", "confirmada"].includes(r.estado);
+  const puedeCalificar = !futura && RENTADA.includes(r.estado);
+  const motivo = ["rechazada", "no_concretada"].includes(r.estado) ? r.motivo_rechazo : null;
+
+  async function bajarPDF() {
+    setOcupado(true);
+    setError(await bajarCotizacion(r));
+    setOcupado(false);
+  }
+
+  // Conversar con la compañía por el chat interno: se cierra el detalle para que se vea la conversación.
+  function conversar() {
+    setAbierta(false);
+    void chat.preguntar(r.compania_id, compania, `Hola, te escribo por la solicitud ${r.codigo}: `);
+  }
+
+  function cancelar() {
+    confirmar("¿Cancelar la solicitud?", `Se quitará de las solicitudes activas de ${compania} y quedará en tu historial como cancelada (${r.codigo}).`, "Cancelar solicitud", async () => {
+      setOcupado(true);
+      const { error: e } = await supabase.rpc("cancelar_reserva", { p_id: r.id });
+      setOcupado(false);
+      if (e) return setError(mensajeError(e, "No pudimos cancelar. Intenta de nuevo."));
+      setAbierta(false);
+      onCambio();
+    });
+  }
+
+  // La acción que toca, al pie de la tarjeta. La calificación se pide en la tarjeta cuando el equipo ya
+  // volvió (o ya debía volver); mientras está en el show se puede calificar desde el detalle.
+  const pie =
+    r.estado === "aceptada" && !r.cliente_confirma ? (
+      <View style={[estilos.pie, estilos.pieAccion]}>
+        <ConfirmarCliente r={r} onListo={() => onCambio()} />
+      </View>
+    ) : puedeCalificar && (r.estado === "completada" || Date.parse(r.recogida) <= ahora || resena) ? (
+      <View style={[estilos.pie, !resena && estilos.pieAccion]}>
+        <Calificar reservaId={r.id} compania={compania} inicial={resena} onListo={onCambio} />
+      </View>
+    ) : null;
+
+  return (
+    <>
+      <Aparece>
+        <Animated.View style={[estilos.tarjeta, { transform: [{ scale: escala }] }]}>
+          <Pressable
+            onPress={() => setAbierta(true)}
+            onPressIn={onPressIn}
+            onPressOut={onPressOut}
+            style={estilos.cuerpo}
+            accessibilityRole="button"
+            accessibilityLabel={`Ver el detalle de la solicitud a ${compania}`}
+          >
+            <View style={estilos.fila}>
+              <Texto peso={600} numberOfLines={1} style={{ flex: 1, fontSize: 17 }}>
+                {compania}
+              </Texto>
+              <Texto peso={700} tono={cortada ? color.suave : color.tinta} style={{ fontSize: 17 }}>
+                {pesos(referencia(r))}
+              </Texto>
+            </View>
+            <View style={estilos.fila}>
+              <Texto v="fino" numberOfLines={1} style={{ flex: 1 }}>
+                {rangoDiasCO(r.entrega, r.recogida)} · {r.lugar_nombre}
+              </Texto>
+              <Texto v="fino" style={{ fontSize: 12 }}>
+                referencia
+              </Texto>
+            </View>
+            <View style={{ marginTop: 6 }}>
+              <ListaEquipos r={r} lineas={2} />
+            </View>
+            {motivo ? (
+              <Texto v="fino" numberOfLines={2} style={estilos.nota}>
+                «{motivo}»
+              </Texto>
+            ) : null}
+            <View style={[estilos.fila, { marginTop: 6 }]}>
+              <View style={{ flex: 1 }}>
+                <LineaRenta r={r} ahora={ahora} texto={estadoCliente(r, ahora)} />
+              </View>
+              <View style={estilos.ver}>
+                <Texto v="fino" peso={600} tono={color.acento}>
+                  Detalle
+                </Texto>
+                <Icono n="flecha" tam={14} tinta={color.acento} grosor={2.2} />
+              </View>
+            </View>
+          </Pressable>
+          {chat.error && !abierta ? (
+            <View style={{ paddingHorizontal: 16, paddingBottom: 14 }}>
+              <Aviso tono="mal" texto={chat.error} />
+            </View>
+          ) : null}
+          {pie}
+        </Animated.View>
+      </Aparece>
+
+      {abierta ? (
+        <Ventana visible onCerrar={() => setAbierta(false)} titulo={compania} sub={`${r.codigo} · enviada el ${diaCO(r.creado)}`}>
+          {/* En qué paso va y qué sigue */}
+          <View style={{ gap: 10 }}>
+            <LineaRenta r={r} ahora={ahora} detalle />
+            <View style={estilos.sigue}>
+              <Texto v="fino" tono={color.tinta}>
+                {queSigueCliente(r, ahora)}
+              </Texto>
+            </View>
+          </View>
+          {r.estado === "aceptada" ? (
+            <View style={[estilos.caja, r.cliente_confirma ? { backgroundColor: color.okSuave } : null]}>
+              <ConfirmarCliente r={r} onListo={() => onCambio()} />
+            </View>
+          ) : null}
+          {puedeCalificar ? (
+            <View style={estilos.caja}>
+              <Calificar reservaId={r.id} compania={compania} inicial={resena} onListo={onCambio} />
+            </View>
+          ) : null}
+
+          <View style={estilos.sep} />
+          <Seccion titulo="Equipos">
+            <ListaEquipos r={r} />
+          </Seccion>
+
+          <View style={estilos.sep} />
+          <Seccion titulo="Cuándo y dónde">
+            {r.modalidad === "entrega" ? (
+              <>
+                <Dato icono="camion" texto={`Te lo llevan el ${fechaCO(r.entrega)}`} />
+                <Dato icono="reloj" texto={`Lo recogen el ${fechaCO(r.recogida)}`} />
+                <Dato icono="lugar" texto={r.lugar_nombre} sub={r.lugar_direccion} />
+              </>
+            ) : (
+              <>
+                <Dato icono="bodega" texto={`Lo retiras el ${fechaCO(r.entrega)}`} sub={[r.companias?.direccion_bodega, r.companias?.horario_bodega].filter(Boolean).join(" · ")} />
+                <Dato icono="reloj" texto={`Lo devuelves el ${fechaCO(r.recogida)}`} />
+                <Dato icono="lugar" texto={`Show en ${r.lugar_nombre}`} />
+              </>
+            )}
+            {r.con_tecnico ? <Dato icono="persona" texto="Con técnico" /> : null}
+            {r.nota ? <Texto style={estilos.nota}>“{r.nota}”</Texto> : null}
+            {motivo ? <Texto style={estilos.nota}>Motivo: {motivo}</Texto> : null}
+          </Seccion>
+
+          <View style={estilos.sep} />
+          <View style={{ gap: 6 }}>
+            <View style={estilos.fila}>
+              <View style={{ flex: 1 }}>
+                <Texto peso={600}>Total de referencia</Texto>
+                <Texto v="fino">El valor final lo acuerdas con la compañía</Texto>
+              </View>
+              <Texto peso={700} style={{ fontSize: 20 }}>
+                {pesos(referencia(r))}
+              </Texto>
+            </View>
+            <View>
+              <Fila izq={`Alquiler (${plural(r.dias, "día", "días")})`} der={pesos(r.alquiler)} />
+              <Fila izq="Transporte" der={r.modalidad === "retiro" ? "Retiro en bodega" : pesos(r.transporte)} />
+              {Number(r.tecnico) > 0 ? <Fila izq="Técnico" der={pesos(r.tecnico)} /> : null}
+            </View>
+          </View>
+
+          <View style={estilos.sep} />
+          {error ? <Aviso tono="mal" texto={error} /> : null}
+          <View style={{ gap: 8 }}>
+            {enCurso ? (
+              <Boton titulo="Conversar con la compañía" bloque icono={<Icono n="chat" tam={18} tinta="#FFFFFF" grosor={2} />} onPress={conversar} />
+            ) : null}
+            <Boton
+              titulo="Cotización en PDF"
+              tipo="secundario"
+              bloque
+              icono={<Icono n="compartir" tam={18} tinta={color.tinta} grosor={2} />}
+              cargando={ocupado}
+              onPress={bajarPDF}
+            />
+            {futura && enCurso ? <Boton titulo="Cancelar solicitud" tipo="peligro" bloque deshabilitado={ocupado} onPress={cancelar} /> : null}
+          </View>
+        </Ventana>
+      ) : null}
+    </>
+  );
+}
+
+// Los equipos de la solicitud: «2× Micrófono · 1× Consola».
+function ListaEquipos({ r, lineas }: { r: ReservaFila; lineas?: number }) {
+  return (
+    <Texto numberOfLines={lineas} style={{ fontSize: 14.5, lineHeight: 21 }}>
+      {r.reserva_items.map((i, k) => (
+        <Text key={k}>
+          {k ? <Text style={{ color: color.lineaFuerte }}>{"  ·  "}</Text> : null}
+          <Text style={{ fontFamily: fuente[600], color: color.acento }}>{i.cantidad}×</Text> {i.nombre}
+        </Text>
+      ))}
+    </Texto>
+  );
+}
+
+function Seccion({ titulo, children }: { titulo: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Texto v="etiqueta">{titulo}</Texto>
+      {children}
+    </View>
+  );
+}
+
+function Dato({ icono, texto, sub }: { icono: "camion" | "reloj" | "lugar" | "bodega" | "persona"; texto: string; sub?: string | null }) {
+  return (
+    <View style={{ flexDirection: "row", gap: 10, alignItems: "flex-start" }}>
+      <View style={{ paddingTop: 1 }}>
+        <Icono n={icono} tam={18} tinta={color.suave} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <Texto style={{ fontSize: 14.5, lineHeight: 20 }}>{texto}</Texto>
+        {sub ? <Texto v="fino">{sub}</Texto> : null}
+      </View>
+    </View>
+  );
+}
+
+// En qué va la solicitud, dicho corto para el cliente (en la tarjeta, junto a la línea de 4 pasos).
+// Si se cortó (rechazada, no se concretó, cancelada) se usa el texto de la línea.
+function estadoCliente(r: ReservaFila, ahora: number) {
+  switch (r.estado) {
+    case "pendiente":
+      return "Esperando respuesta";
+    case "aceptada":
+      return r.cliente_confirma ? "Falta que confirme" : "En negociación";
+    case "confirmada":
+    case "en_curso":
+      return Date.parse(r.entrega) > ahora ? "Equipo apartado" : Date.parse(r.recogida) > ahora ? "Equipo en tu show" : "Por devolver";
+    case "completada":
+      return "Equipo devuelto";
+    default:
+      return undefined;
+  }
+}
+
+// ---------------------------------------------------------------- Vista de la compañía
+function SolicitudCompania({ r, ahora, novedad, onCambio }: { r: ReservaFila; ahora: number; novedad: boolean; onCambio: (c?: Cambio) => void }) {
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [perfil, setPerfil] = useState<PerfilCliente | null>(null);
 
   // La compañía ve el perfil de quien le hizo la solicitud (si falta el SQL 0010, solo el nombre).
   useEffect(() => {
-    if (vista !== "compania") return;
     let vivo = true;
     void perfilDeSolicitud(r.id).then((p) => {
       if (vivo) setPerfil(p);
@@ -63,123 +331,21 @@ export function TarjetaSolicitud({
     return () => {
       vivo = false;
     };
-  }, [r.id, vista]);
-  const est = ESTADOS_RESERVA[r.estado] ?? { texto: r.estado, tono: "" as const };
-  const futura = Date.parse(r.entrega) > ahora;
-  const puedeCalificar = vista === "cliente" && !futura && RENTADA.includes(r.estado);
-  const abierta = ["pendiente", "aceptada", "confirmada"].includes(r.estado);
+  }, [r.id]);
+
+  async function bajarPDF() {
+    setOcupado(true);
+    setError(await bajarCotizacion(r));
+    setOcupado(false);
+  }
+
   const logistica =
     (r.modalidad === "entrega"
       ? `Entrega en ${r.lugar_nombre} el ${fechaCO(r.entrega)} · recogida ${fechaCO(r.recogida)}`
       : `Retiro en bodega${r.companias?.direccion_bodega ? ` (${r.companias.direccion_bodega})` : ""} el ${fechaCO(r.entrega)} · devolución ${fechaCO(r.recogida)}`) +
     (r.con_tecnico ? " · con técnico" : "");
 
-  // La cotización formal en PDF (la misma que en la web), siempre disponible en la solicitud.
-  async function bajarPDF() {
-    setOcupado(true);
-    setError(await compartirCotizacion(cotizacionDeSolicitud(r)));
-    setOcupado(false);
-  }
-
-  // Conversar con el proveedor por el chat interno de ENRENTA.
-  const chat = usePreguntar();
-  const conversar = () => chat.preguntar(r.compania_id, r.companias?.nombre ?? "Compañía", `Hola, te escribo por la solicitud ${r.codigo}: `);
-
-  function cancelar() {
-    confirmar("¿Cancelar la solicitud?", `Se quitará de las solicitudes activas de la compañía y quedará en tu historial como cancelada (${r.codigo}).`, "Cancelar solicitud", async () => {
-      setOcupado(true);
-      const { error: e } = await supabase.rpc("cancelar_reserva", { p_id: r.id });
-      setOcupado(false);
-      if (e) return setError(mensajeError(e, "No pudimos cancelar. Intenta de nuevo."));
-      onCambio();
-    });
-  }
-
-  if (vista === "compania") {
-    return <DetalleCompania r={r} perfil={perfil} ahora={ahora} novedad={novedad} logistica={logistica} ocupado={ocupado} error={error} bajarPDF={bajarPDF} onCambio={onCambio} />;
-  }
-
-  return (
-    <Tarjeta>
-      <View style={estilos.cabeza}>
-        <Text style={estilos.codigo}>{r.codigo}</Text>
-        <Etiqueta texto={est.texto} tono={est.tono} />
-        <Texto v="fino" style={{ flex: 1, textAlign: "right" }} numberOfLines={1}>
-          {rangoCO(r.entrega, r.recogida)}
-        </Texto>
-      </View>
-
-      <View style={{ gap: 8 }}>
-        <LineaRenta r={r} ahora={ahora} detalle />
-        <Texto v="fino" tono={color.tinta}>
-          {queSigueCliente(r, ahora)}
-        </Texto>
-      </View>
-
-      <View style={{ gap: 2 }}>
-        <Texto v="etiqueta">Proveedor</Texto>
-        <Texto peso={600} style={{ fontSize: 16.5 }}>
-          {r.companias?.nombre}
-        </Texto>
-        <Texto v="fino">Show en {r.lugar_nombre}</Texto>
-      </View>
-
-      <View style={{ gap: 3 }}>
-        {r.reserva_items.map((i, k) => (
-          <Texto key={k}>
-            <Texto peso={600} tono={color.acento}>
-              {i.cantidad}×
-            </Texto>{" "}
-            {i.nombre}
-          </Texto>
-        ))}
-        <Texto v="fino">{logistica}</Texto>
-      </View>
-
-      <View style={estilos.precio}>
-        <View style={{ flex: 1 }}>
-          <Texto v="fino">Precio de referencia · {plural(r.dias, "día", "días")}</Texto>
-          <Texto v="fino">El valor final lo acuerdas con la compañía</Texto>
-        </View>
-        <Texto peso={700} style={{ fontSize: 18 }}>
-          {pesos(referencia(r))}
-        </Texto>
-      </View>
-
-      {r.nota ? <Texto style={estilos.nota}>“{r.nota}”</Texto> : null}
-      {["rechazada", "no_concretada"].includes(r.estado) && r.motivo_rechazo ? <Texto style={estilos.nota}>Motivo: {r.motivo_rechazo}</Texto> : null}
-      <Pressable onPress={() => setDetalle(!detalle)} accessibilityRole="button" style={{ paddingVertical: 2 }}>
-        <Texto v="fino" peso={600} tono={color.acento}>
-          {detalle ? "Ocultar detalle" : "Ver detalle de la cotización"}
-        </Texto>
-      </Pressable>
-      {detalle ? (
-        <View style={estilos.detalle}>
-          <Fila izq={`Alquiler (${plural(r.dias, "día", "días")})`} der={pesos(r.alquiler)} />
-          <Fila izq="Transporte" der={r.modalidad === "retiro" ? "Retiro en bodega" : pesos(r.transporte)} />
-          {Number(r.tecnico) > 0 ? <Fila izq="Técnico" der={pesos(r.tecnico)} /> : null}
-          <Fila izq="Total de referencia" der={pesos(referencia(r))} fuerte />
-          <Texto v="fino">Solicitud enviada el {fechaCO(r.creado)}.</Texto>
-        </View>
-      ) : null}
-
-      {error ? <Aviso tono="mal" texto={error} /> : null}
-
-      {r.estado === "aceptada" ? <ConfirmarCliente r={r} onListo={() => onCambio()} /> : null}
-
-      <View style={{ gap: 8 }}>
-        <Boton titulo="Cotización PDF" tipo="secundario" bloque deshabilitado={ocupado} onPress={bajarPDF} />
-        {abierta ? (
-          <Boton titulo="Conversar con proveedor" tipo="primario" bloque icono={<Icono n="chat" tam={18} tinta="#FFFFFF" grosor={2} />} cargando={chat.abriendo} onPress={conversar} />
-        ) : null}
-        {puedeCalificar ? <Calificar reservaId={r.id} compania={r.companias?.nombre ?? "la compañía"} inicial={resena} onListo={onCambio} /> : null}
-        {futura && abierta ? (
-          <Boton titulo="Cancelar solicitud" tipo="peligro" bloque deshabilitado={ocupado} onPress={cancelar} />
-        ) : null}
-        {chat.error ? <Aviso tono="mal" texto={chat.error} /> : null}
-      </View>
-    </Tarjeta>
-  );
+  return <DetalleCompania r={r} perfil={perfil} ahora={ahora} novedad={novedad} logistica={logistica} ocupado={ocupado} error={error} bajarPDF={bajarPDF} onCambio={onCambio} />;
 }
 
 // La solicitud vista por la compañía (dentro de la ventana que se abre desde el Panel): sin cajas dentro
@@ -361,7 +527,8 @@ function queSigueCliente(r: ReservaFila, ahora: number) {
   }
 }
 
-// El cliente califica a la compañía (de 1 a 5 estrellas y un comentario opcional).
+// El cliente califica a la compañía (de 1 a 5 estrellas y un comentario opcional). Sin reseña, las
+// estrellas se tocan de una vez; al tocar una se abre el comentario para guardar.
 function Calificar({
   reservaId,
   compania,
@@ -394,33 +561,67 @@ function Calificar({
     onListo();
   }
 
-  if (!abierto) {
-    return inicial ? (
+  if (!abierto && inicial) {
+    return (
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-        <Texto v="fino">Tu reseña:</Texto>
-        <Estrellas valor={inicial.estrellas} />
+        <Texto v="fino">Tu reseña</Texto>
+        <Estrellas valor={inicial.estrellas} tam={15} />
+        <View style={{ flex: 1 }} />
         <Boton titulo="Editar" tipo="enlace" onPress={() => setAbierto(true)} />
       </View>
-    ) : (
-      <Boton titulo={`Calificar a ${compania}`} bloque onPress={() => setAbierto(true)} />
+    );
+  }
+
+  const estrellasTocables = (tam: number) => (
+    <View style={{ flexDirection: "row", gap: tam > 30 ? 6 : 2 }} accessibilityRole="radiogroup">
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Pressable
+          key={n}
+          onPress={() => {
+            setEstrellas(n);
+            setError("");
+            setAbierto(true);
+          }}
+          accessibilityRole="radio"
+          accessibilityLabel={`${n} ${n === 1 ? "estrella" : "estrellas"}`}
+          accessibilityState={{ selected: estrellas === n }}
+          hitSlop={4}
+        >
+          <Text style={{ fontSize: tam, lineHeight: tam * 1.15, color: n <= estrellas ? "#F0A52A" : "#BAC1D4" }}>★</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
+  if (!abierto) {
+    return (
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+        <View style={{ flex: 1 }}>
+          <Texto peso={600}>¿Cómo te fue?</Texto>
+          <Texto v="fino">Califica a la compañía</Texto>
+        </View>
+        {estrellasTocables(26)}
+      </View>
     );
   }
 
   return (
-    <View style={estilos.calificar}>
+    <View style={{ gap: 10 }}>
       <Texto peso={600}>¿Cómo te fue con {compania}?</Texto>
-      <View style={{ flexDirection: "row", gap: 6 }} accessibilityRole="radiogroup">
-        {[1, 2, 3, 4, 5].map((n) => (
-          <Pressable key={n} onPress={() => setEstrellas(n)} accessibilityRole="radio" accessibilityLabel={`${n} estrellas`} accessibilityState={{ selected: estrellas === n }} hitSlop={4}>
-            <Text style={{ fontSize: 34, color: n <= estrellas ? "#F0A52A" : color.lineaFuerte }}>★</Text>
-          </Pressable>
-        ))}
-      </View>
+      {estrellasTocables(34)}
       <Campo etiqueta="Comentario (opcional)" multiline value={comentario} onChangeText={(v) => setComentario(v.slice(0, 600))} placeholder="¿El equipo llegó a tiempo y en buen estado?" />
       {error ? <Aviso tono="mal" texto={error} /> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
-        <Boton titulo="Guardar reseña" cargando={ocupado} onPress={enviar} />
-        <Boton titulo="Cancelar" tipo="enlace" onPress={() => setAbierto(false)} />
+        <Boton titulo="Guardar reseña" chico cargando={ocupado} onPress={enviar} />
+        <Boton
+          titulo="Cancelar"
+          tipo="enlace"
+          onPress={() => {
+            setAbierto(false);
+            setEstrellas(inicial?.estrellas ?? 0);
+            setError("");
+          }}
+        />
       </View>
     </View>
   );
@@ -444,18 +645,20 @@ function ConfirmarCliente({ r, onListo }: { r: ReservaFila; onListo: () => void 
 
   if (r.cliente_confirma) {
     return (
-      <View style={[estilos.confirma, { backgroundColor: color.okSuave }]}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
         <Icono n="check" tam={18} tinta={color.ok} grosor={2.4} />
         <Texto v="fino" tono={color.tinta} style={{ flex: 1 }}>
-          Le contaste a {compania} que la renta sí se concretó. Falta que confirme la renta para apartar el equipo.
+          Le contaste a {compania} que la renta sí se concretó. Falta que la confirme para apartar el equipo.
         </Texto>
       </View>
     );
   }
   return (
-    <View style={[estilos.confirma, { flexDirection: "column", alignItems: "stretch" }]}>
-      <Texto peso={600}>¿Se concretó la renta con {compania}?</Texto>
-      <Texto v="fino">Cuéntanos cuando se pongan de acuerdo por WhatsApp. Así tu solicitud queda al día.</Texto>
+    <View style={{ gap: 10 }}>
+      <View style={{ gap: 2 }}>
+        <Texto peso={600}>¿Se concretó la renta?</Texto>
+        <Texto v="fino">Cuéntanos cuando se pongan de acuerdo por WhatsApp.</Texto>
+      </View>
       {error ? <Aviso tono="mal" texto={error} /> : null}
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Boton
@@ -594,13 +797,23 @@ function PasoRentado({ r, ahora, onCambio }: { r: ReservaFila; ahora: number; on
 }
 
 const estilos = StyleSheet.create({
-  cabeza: { flexDirection: "row", alignItems: "center", gap: 8 },
-  codigo: { fontFamily: fuente[700], fontSize: 13, color: color.tinta, letterSpacing: 0.5 },
-  precio: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: color.superficie2, borderRadius: radio.md, padding: 12 },
+  // Tarjeta del cliente (sin overflow: hidden, que en el iPhone corta la sombra)
+  tarjeta: { backgroundColor: color.superficie, borderRadius: radio.lg, ...sombra },
+  cuerpo: { padding: 16, gap: 4 },
+  fila: { flexDirection: "row", alignItems: "center", gap: 10 },
+  ver: { flexDirection: "row", alignItems: "center", gap: 2 },
+  pie: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: color.linea,
+    borderBottomLeftRadius: radio.lg,
+    borderBottomRightRadius: radio.lg,
+  },
+  pieAccion: { backgroundColor: color.acentoSuave, borderTopColor: "transparent" },
+  caja: { backgroundColor: color.acentoSuave, borderRadius: radio.md, padding: 14 },
+  // Comunes
   sep: { height: 1, backgroundColor: color.linea },
   nota: { fontStyle: "italic", color: color.suave, fontSize: 14 },
-  detalle: { gap: 2, borderTopWidth: 1, borderTopColor: color.linea, paddingTop: 8 },
   sigue: { backgroundColor: color.superficie2, borderRadius: radio.md, padding: 12 },
-  confirma: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: color.acentoSuave, borderRadius: radio.md, padding: 14 },
-  calificar: { gap: 10, backgroundColor: color.acentoSuave, borderRadius: radio.md, padding: 14 },
 });

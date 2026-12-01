@@ -58,6 +58,15 @@ export function rangoCO(desde: string, hasta: string) {
   return a === b ? a : `${a} – ${b}`;
 }
 
+// "sáb 22 – dom 23 nov" (o "vie 30 nov – dom 2 dic", o un solo día "sáb 22 nov"), en días de Medellín.
+export function rangoDiasCO(desde: string, hasta: string) {
+  const a = partesCO(new Date(desde));
+  const b = partesCO(new Date(hasta));
+  const fin = `${DIAS[b.semana]} ${b.dia} ${MESES[b.mes]}`;
+  if (a.anio === b.anio && a.mes === b.mes) return a.dia === b.dia ? fin : `${DIAS[a.semana]} ${a.dia} – ${fin}`;
+  return `${DIAS[a.semana]} ${a.dia} ${MESES[a.mes]} – ${fin}`;
+}
+
 // 1500000 → "$1.500.000"
 export function pesos(n: number) {
   const v = Math.round(Number(n) || 0);
