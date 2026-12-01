@@ -19,8 +19,9 @@ El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y
     Compañía: `panel`, `inventario`, `tarifas`. Siempre: `cuenta`. Selector Necesito | Tengo arriba a la derecha.
   - UI propia en `src/ui/base.tsx` (Texto, Boton, Campo, Chip, Aviso, Tarjeta, Pantalla…), colores en `src/tema.ts`.
   - Datos en `src/lib/` (catalogo, pedido, sesion, perfil, calificaciones, verificacion…). Fechas a mano (Colombia, UTC−5).
-- `supabase/migrations/` — SQL 0001 a 0016. La dueña los ejecuta en el SQL Editor de Supabase (0001 a 0015 ya
-  ejecutados; 0016, el cliente confirma y su WhatsApp, puede estar pendiente). Si falta un SQL, la app muestra «Falta ejecutar el SQL 00XX…».
+- `supabase/migrations/` — SQL 0001 a 0018. La dueña los ejecuta en el SQL Editor de Supabase (0001 a 0015 ya
+  ejecutados; 0016, el cliente confirma y su WhatsApp, y 0017, correos de seguimiento, y 0018, lista de espera de la BETA, pueden estar pendientes).
+  Si falta un SQL, la app muestra «Falta ejecutar el SQL 00XX…».
 
 ## Comandos (Windows)
 - PowerShell bloquea `npm.ps1`: usar `npm.cmd` / `npx.cmd`. En Bash: `export PATH="/c/Program Files/nodejs:$PATH"`.
@@ -31,12 +32,22 @@ El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y
   configuración `enrenta-movil-web`. Las rutas tipadas nuevas aparecen cuando el servidor está corriendo.
 
 ## Detalles que ya se decidieron
+- Landing para redes `enrentashow.com/beta` (`web/src/app/beta`, piezas en `components/beta/`): solo recoge correos
+  (y si tiene o necesita equipos) en la tabla `lista_beta` (SQL 0018, función `inscribir_beta`); va sin cabecera, pie
+  ni enlaces a la web o la app. Fecha de salida en `lib/beta.ts` (hoy 2026-12-09, con cuenta regresiva; `null` = «Muy pronto»).
+  `?de=instagram` en el enlace guarda de dónde llegó. Los correos se ven en Supabase › Table Editor › lista_beta.
 - Seguimiento de cada renta en 4 pasos (app, SQL 0015): «Rentar» en el rider solo crea la solicitud (no abre WhatsApp).
   Panel TENGO: Solicitudes (aceptar → abre WhatsApp al cliente con el rider, o rechazar) → Negociación («Renta confirmada»
   aparta el equipo, o «No se concretó») → Rentado (hasta marcar «Volvió sin novedades»/«Con novedad»; si ya debía volver,
   sigue ocupando el equipo) → Reseñas (calificar al cliente). Estados: pendiente → aceptada → confirmada → completada
   (o rechazada / no_concretada / cancelada). Gráfico en `componentes/flujo-renta.tsx`, acciones en `lib/flujo.ts`.
-  Bot de recordatorios por WhatsApp: `supabase/functions/recordatorio-whatsapp` (necesita Meta WhatsApp Business; ver LEEME).
+  Bot de recordatorios por WhatsApp: `supabase/functions/recordatorio-whatsapp` (escrito pero NO implementado: la dueña
+  decidió no activarlo por ahora; no contar con él).
+  Correos de seguimiento (como el de un pedido): SQL 0017 + `supabase/functions/avisos-correo` (un solo `index.ts`,
+  sin librerías, se pega en Supabase; envía con la API de Resend). Cada avance (solicitud, aceptada, confirmada,
+  próxima a recoger, devuelta, rechazada, cancelada, no se concretó) anota un aviso por persona en `avisos_correo`;
+  Supabase Cron llama cada minuto a `avisos_correo_revisar`. Diseño igual a la web (Space Grotesk, lavanda, barra de
+  4 pasos, fotos y fichas de los equipos). Activación paso a paso en su LEEME.
   El cliente también responde «¿Se concretó?» en Mis solicitudes (SQL 0016, `cliente_confirmar`): «Sí» solo avisa a la
   compañía; «No» cierra como no_concretada. Su WhatsApp (perfiles.telefono) se pide al rentar si falta, en Mis solicitudes
   y en el perfil (`componentes/mi-whatsapp.tsx`); el SQL 0016 lo copia del registro al perfil.

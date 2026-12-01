@@ -1754,3 +1754,8 @@ a.foto { display: block; }
 .mi-perfil-completar b { font-size: 14px; }
 .mi-perfil-completar .perfil-barra { background: rgba(59, 91, 219, .18); }
 .mal-txt { color: var(--bad); font-weight: 600; }
+
+/* ---------- Landing de la lista de espera (app/beta) ----------
+   Página sola para redes: sin la cabecera ni el pie del sitio y a todo lo ancho. */
+body:has(.lista-beta) > .hdr, body:has(.lista-beta) > .site-foot { display: none; }
+body:has(.lista-beta) > .site-main { max-width: none; padding: 0; }

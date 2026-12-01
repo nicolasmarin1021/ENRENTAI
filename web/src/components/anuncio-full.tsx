@@ -39,7 +39,8 @@ export function AnuncioFull() {
     };
     window.addEventListener(EVENTO, abrir);
     // Al entrar, con una pequeña pausa para no tapar la página mientras carga.
-    const t = yaLoVio() ? null : setTimeout(abrir, 900);
+    // En la landing de la lista de espera (/beta) no sale solo: esa página es solo para dejar el correo.
+    const t = yaLoVio() || window.location.pathname.startsWith("/beta") ? null : setTimeout(abrir, 900);
     return () => {
       window.removeEventListener(EVENTO, abrir);
       if (t) clearTimeout(t);
