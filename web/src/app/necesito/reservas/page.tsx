@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = { title: "Mis solicitudes" };
 
-const ACTIVAS = ["pendiente", "confirmada", "en_curso"];
+const ACTIVAS = ["pendiente", "aceptada", "confirmada", "en_curso"];
 // Activa: por confirmar o rentada y todavía no ha pasado la recogida (las ya terminadas van al historial).
 const esActiva = (r: ReservaFila) => ACTIVAS.includes(r.estado) && Date.parse(r.recogida) >= Date.now();
 const RENTADA = ["confirmada", "en_curso", "completada"];

@@ -1,33 +1,34 @@
-import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useState, type ReactNode } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 import { Avatar } from "@/componentes/perfil-cliente";
 import { AccesoMensajes } from "@/componentes/acceso-mensajes";
+import { LineaRenta, MapaFlujo } from "@/componentes/flujo-renta";
 import { ConCompania } from "@/componentes/sin-compania";
 import { TarjetaSolicitud } from "@/componentes/tarjeta-solicitud";
 import { hoyCO, ocupacionDia, sumarDias } from "@/lib/agenda";
 import { esRentada, movimientos, useDatosCompania, type DatosCompania } from "@/lib/datos-compania";
-import { fechaCO, iniciales, pesos, rangoCO, tituloDiaCO } from "@/lib/formato";
+import { aceptarSolicitud, cerrarNegociacion, escribirAlCliente, marcarDevuelta } from "@/lib/flujo";
+import { diaCO, fechaCO, iniciales, pesos, rangoCO, tituloDiaCO } from "@/lib/formato";
 import { promedioTexto, useCalificadas } from "@/lib/calificaciones";
 import { DIAS_PARA_CALIFICAR, lineaTrabajo, usePerfilesDeSolicitudes, type PerfilCliente } from "@/lib/perfil";
-import { referencia, RENTADA, type ReservaFila } from "@/lib/reservas";
+import { negociacionDemorada, PASOS, porVolver, referencia, type Paso, type ReservaFila } from "@/lib/reservas";
 import { useSesion, type MiCompania } from "@/lib/sesion";
 import { mensajeError, supabase } from "@/lib/supabase";
 import { Aviso, Boton, Campo, Cargando, Encabezado, Etiqueta, Pantalla, Texto } from "@/ui/base";
-import { Estrellas, Icono } from "@/ui/iconos";
+import { Estrellas, Icono, IconoWhatsApp } from "@/ui/iconos";
 import { Ventana } from "@/ui/ventana";
 import { color, fuente, radio } from "@/tema";
 
-type Pestana = "pendientes" | "rentadas" | "resenas";
-const NATIVO = Platform.OS !== "web";
+const DIA = 86400000;
 
 export default function Panel() {
   return <ConCompania titulo="Panel">{(cid) => <PanelCompania cid={cid} />}</ConCompania>;
 }
 
-// Panel de la compañía, sintético: la próxima salida, tres indicadores y una lista a la vez
-// (por confirmar, rentadas o reseñas) con acciones rápidas. Tocar una solicitud abre su detalle.
+// Panel de la compañía: la próxima salida, tres indicadores y el seguimiento de cada renta en
+// 4 pasos conectados (Solicitudes → Negociación → Rentado → Reseñas), uno a la vez, con las
+// acciones de cada paso a la mano. Tocar una solicitud abre su detalle.
 function PanelCompania({ cid }: { cid: string }) {
   const { compania } = useSesion();
   const datos = useDatosCompania(cid);
@@ -57,30 +58,52 @@ type PropsVista = DatosCompania & {
   calificadas: string[] | null; // null = falta el SQL 0011
   cargando: boolean;
   error: string;
+  faltaSql?: string; // aviso si falta el SQL 0015 o 0016
   recargar: () => void | Promise<void>;
   ahora: number;
 };
 
-// Solo dibuja (los datos los trae PanelCompania).
-export function PanelVista({ compania, perfiles, calificadas, equipos, reservas, bloqueos, resenas, cargando, error, recargar, ahora }: PropsVista) {
-  const [elegida, setElegida] = useState<Pestana | null>(null);
-  const [abierta, setAbierta] = useState<ReservaFila | null>(null);
+// Una solicitud que acaba de pasar al siguiente paso (para mostrar el aviso «pasó a …»).
+type Movida = { codigo: string; paso: Paso; aviso?: string };
 
-  const vigente = (r: ReservaFila) => Date.parse(r.recogida) >= ahora;
-  // Por el día en que el cliente hizo la solicitud: la más reciente primero.
-  const proximaPrimero = (a: ReservaFila, b: ReservaFila) => b.creado.localeCompare(a.creado);
-  const pendientes = reservas.filter((r) => r.estado === "pendiente" && vigente(r)).sort(proximaPrimero);
-  const rentadas = reservas.filter((r) => esRentada(r) && vigente(r)).sort(proximaPrimero);
-  // Las rentadas que ya terminaron (últimos 60 días), las más recientes primero: para calificar al cliente.
-  const limite = ahora - DIAS_PARA_CALIFICAR * 86400000;
-  const terminadas = reservas
-    .filter((r) => RENTADA.includes(r.estado) && !vigente(r) && Date.parse(r.recogida) >= limite)
-    .sort((a, b) => b.creado.localeCompare(a.creado));
-  // Por calificar: rentadas cuya entrega ya pasó y que la compañía no ha calificado.
-  const estadoCalif = (r: ReservaFila): "por" | "hecha" | null =>
-    calificadas === null || !RENTADA.includes(r.estado) || Date.parse(r.entrega) > ahora ? null : calificadas.includes(r.id) ? "hecha" : "por";
-  const porCalificar = [...rentadas, ...terminadas].filter((r) => estadoCalif(r) === "por").length;
-  const pestana: Pestana = elegida ?? (pendientes.length ? "pendientes" : "rentadas");
+// Solo dibuja (los datos los trae PanelCompania).
+export function PanelVista({ compania, perfiles, calificadas, equipos, reservas, bloqueos, resenas, cargando, error, faltaSql = "", recargar, ahora }: PropsVista) {
+  const [elegido, setElegido] = useState<Paso | null>(null);
+  const [abierta, setAbierta] = useState<{ id: string; novedad?: boolean } | null>(null);
+  const [movida, setMovida] = useState<Movida | null>(null);
+  const [verCerradas, setVerCerradas] = useState(false);
+
+  const recientes = (a: ReservaFila, b: ReservaFila) => b.creado.localeCompare(a.creado);
+  const porFecha = (campo: "entrega" | "recogida") => (a: ReservaFila, b: ReservaFila) => a[campo].localeCompare(b[campo]);
+  const hace30 = ahora - 30 * DIA;
+
+  // 1 · Solicitudes: por aceptar o rechazar (las que aún no pasan).
+  const solicitudes = reservas.filter((r) => r.estado === "pendiente" && Date.parse(r.recogida) >= ahora).sort(recientes);
+  const rechazadas = reservas.filter((r) => r.estado === "rechazada" && Date.parse(r.creado) >= hace30).sort(recientes);
+  // 2 · Negociación: aceptadas, la del show más cercano primero.
+  const negociacion = reservas.filter((r) => r.estado === "aceptada").sort(porFecha("entrega"));
+  const demoradas = negociacion.filter((r) => negociacionDemorada(r, ahora)).length;
+  const noConcretadas = reservas
+    .filter((r) => (r.estado === "no_concretada" || (r.estado === "cancelada" && r.aceptada_en)) && Date.parse(r.creado) >= hace30)
+    .sort(recientes);
+  // 3 · Rentado: confirmadas hasta que el equipo vuelve.
+  const rentado = reservas.filter(esRentada);
+  const atrasadas = rentado.filter((r) => porVolver(r, ahora)).sort(porFecha("recogida"));
+  const enShow = rentado.filter((r) => !porVolver(r, ahora) && Date.parse(r.entrega) <= ahora).sort(porFecha("recogida"));
+  const porSalir = rentado.filter((r) => Date.parse(r.entrega) > ahora).sort(porFecha("entrega"));
+  // 4 · Reseñas: devueltas en los últimos 60 días, las por calificar primero.
+  const limite = ahora - DIAS_PARA_CALIFICAR * DIA;
+  const devueltas = reservas
+    .filter((r) => r.estado === "completada" && Date.parse(r.devuelta_en ?? r.recogida) >= limite)
+    .sort((a, b) => (b.devuelta_en ?? b.recogida).localeCompare(a.devuelta_en ?? a.recogida));
+  const estadoCalif = (r: ReservaFila): "por" | "hecha" | null => (calificadas === null ? null : calificadas.includes(r.id) ? "hecha" : "por");
+  const porCalificar = devueltas.filter((r) => estadoCalif(r) === "por");
+  const yaCalificadas = devueltas.filter((r) => estadoCalif(r) === "hecha");
+
+  const cuentas: [number, number, number, number] = [solicitudes.length, negociacion.length, rentado.length, porCalificar.length];
+  const alertas: [boolean, boolean, boolean, boolean] = [solicitudes.length > 0, demoradas > 0, atrasadas.length > 0, porCalificar.length > 0];
+  // Se abre en el primer paso que tiene algo por hacer.
+  const paso: Paso = elegido ?? ((alertas.findIndex(Boolean) === -1 ? 0 : alertas.findIndex(Boolean)) as Paso);
 
   // Indicadores
   const mes = new Date(ahora - 5 * 3600 * 1000).toISOString().slice(0, 7);
@@ -88,14 +111,28 @@ export function PanelVista({ compania, perfiles, calificadas, equipos, reservas,
   const ocupacion = ocupacion14(equipos, reservas, bloqueos);
   const promedio = resenas.length ? resenas.reduce((a, r) => a + r.estrellas, 0) / resenas.length : 0;
 
-  // La próxima salida de equipo (entrega o retiro de una rentada).
-  const proxima = rentadas.filter((r) => Date.parse(r.entrega) >= ahora).sort((a, b) => a.entrega.localeCompare(b.entrega))[0] ?? null;
+  // La próxima salida de equipo (de una renta confirmada).
+  const proxima = porSalir[0] ?? null;
+  const detalle = abierta ? (reservas.find((r) => r.id === abierta.id) ?? null) : null;
+
+  // Después de una acción: recarga y avisa a qué paso pasó la solicitud.
+  const avanzo = (r: ReservaFila, a: Paso, aviso = "") => {
+    setMovida({ codigo: r.codigo, paso: a, aviso });
+    void recargar();
+  };
+
+  const fila = (r: ReservaFila, i: number, opciones: { calif?: "por" | "hecha" | null; extra?: ReactNode; acciones?: ReactNode } = {}) => (
+    <FilaSolicitud key={r.id} r={r} perfil={perfiles[r.id]} primera={i === 0} ahora={ahora} calif={opciones.calif ?? null} extra={opciones.extra} onAbrir={() => setAbierta({ id: r.id })}>
+      {opciones.acciones}
+    </FilaSolicitud>
+  );
 
   return (
     <Pantalla refrescando={cargando && reservas.length > 0} onRefrescar={recargar}>
       <Encabezado titulo="Panel" sub={compania ? `${compania.nombre}${compania.verificada ? " · verificada" : ""}` : undefined} />
       <AccesoMensajes lado="compania" />
       {error ? <Aviso tono="mal" texto={error} /> : null}
+      {faltaSql ? <Aviso tono="aviso" texto={faltaSql} /> : null}
 
       {cargando && !reservas.length && !equipos.length ? (
         <Cargando texto="Cargando tu panel…" />
@@ -103,7 +140,7 @@ export function PanelVista({ compania, perfiles, calificadas, equipos, reservas,
         <>
           {/* Próxima salida */}
           {proxima ? (
-            <Pressable onPress={() => setAbierta(proxima)} style={({ pressed }) => [estilos.proxima, pressed && { opacity: 0.9 }]} accessibilityRole="button">
+            <Pressable onPress={() => setAbierta({ id: proxima.id })} style={({ pressed }) => [estilos.proxima, pressed && { opacity: 0.9 }]} accessibilityRole="button">
               <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                 <Texto v="etiqueta" tono="rgba(255,255,255,0.7)">
                   Próxima salida
@@ -155,75 +192,160 @@ export function PanelVista({ compania, perfiles, calificadas, equipos, reservas,
             <View style={estilos.separador} />
             <Indicador valor={`${ocupacion}%`} texto="Ocupación 14 días" onPress={() => router.navigate("/inventario")} />
             <View style={estilos.separador} />
-            <Indicador valor={resenas.length ? promedio.toFixed(1).replace(".", ",") : "—"} texto={resenas.length ? `★ ${resenas.length} ${resenas.length === 1 ? "reseña" : "reseñas"}` : "Sin reseñas"} onPress={() => setElegida("resenas")} />
+            <Indicador
+              valor={resenas.length ? promedio.toFixed(1).replace(".", ",") : "—"}
+              texto={resenas.length ? `★ ${resenas.length} ${resenas.length === 1 ? "reseña" : "reseñas"}` : "Sin reseñas"}
+              onPress={() => setElegido(3)}
+            />
           </View>
 
-          {/* Una lista a la vez */}
-          <View style={estilos.pestanas} accessibilityRole="tablist">
-            <PestanaBoton texto="Pendientes" cuenta={pendientes.length} activa={pestana === "pendientes"} alerta onPress={() => setElegida("pendientes")} />
-            <PestanaBoton texto="Rentadas" cuenta={rentadas.length} activa={pestana === "rentadas"} punto={porCalificar > 0} onPress={() => setElegida("rentadas")} />
-            <PestanaBoton texto="Reseñas" cuenta={resenas.length} activa={pestana === "resenas"} onPress={() => setElegida("resenas")} />
-          </View>
+          {/* El flujo de cada renta: 4 pasos conectados */}
+          <MapaFlujo
+            activo={paso}
+            cuentas={cuentas}
+            alertas={alertas}
+            onCambio={(p) => {
+              setElegido(p);
+              setVerCerradas(false);
+            }}
+          />
 
-          {pestana === "resenas" ? (
-            resenas.length ? (
-              <View style={estilos.lista}>
-                {resenas.map((r, i) => (
-                  <FilaResena key={r.id} r={r} primera={i === 0} onListo={recargar} />
-                ))}
+          {/* «Pasó a Negociación»: la solicitud sigue en el siguiente paso */}
+          {movida ? (
+            <Aviso tono="ok" texto={`✓ ${movida.codigo} pasó a ${PASOS[movida.paso].corto}.${movida.aviso ? ` ${movida.aviso}` : ""}`}>
+              <View style={{ flexDirection: "row", gap: 8 }}>
+                {paso !== movida.paso ? (
+                  <Boton
+                    titulo={`Ir a ${PASOS[movida.paso].corto}`}
+                    chico
+                    icono={<Icono n="flechaDerecha" tam={16} tinta="#FFFFFF" grosor={2} />}
+                    onPress={() => {
+                      setElegido(movida.paso);
+                      setMovida(null);
+                    }}
+                  />
+                ) : null}
+                <Boton titulo="Listo" tipo="enlace" chico onPress={() => setMovida(null)} />
               </View>
+            </Aviso>
+          ) : null}
+
+          {paso === 0 ? (
+            <>
+              {solicitudes.length ? (
+                <PorDia items={solicitudes} ahora={ahora}>
+                  {(r, i) =>
+                    fila(r, i, {
+                      acciones: <AccionesSolicitud r={r} onRechazar={() => setAbierta({ id: r.id })} onAceptada={(aviso) => avanzo(r, 1, aviso)} />,
+                    })
+                  }
+                </PorDia>
+              ) : (
+                <Vacio icono="bandeja" texto="No tienes solicitudes nuevas. Cuando un cliente toque «Rentar» en su rider, la solicitud llega aquí para que la aceptes o la rechaces." />
+              )}
+              <Cerradas titulo="Rechazadas" items={rechazadas} ver={verCerradas} onVer={() => setVerCerradas(!verCerradas)}>
+                {(r, i) => fila(r, i)}
+              </Cerradas>
+            </>
+          ) : paso === 1 ? (
+            <>
+              {demoradas > 0 ? (
+                <Recordatorio
+                  texto={
+                    demoradas === 1
+                      ? "1 negociación lleva rato sin definirse. Cuéntanos si se concretó: así el equipo queda apartado (o libre) a tiempo."
+                      : `${demoradas} negociaciones llevan rato sin definirse. Cuéntanos si se concretaron: así el equipo queda apartado (o libre) a tiempo.`
+                  }
+                />
+              ) : null}
+              {negociacion.length ? (
+                <View style={estilos.lista}>
+                  {negociacion.map((r, i) =>
+                    fila(r, i, {
+                      extra:
+                        r.cliente_confirma || negociacionDemorada(r, ahora) ? (
+                          <>
+                            {r.cliente_confirma ? <Etiqueta texto="✓ El cliente dice que sí se concretó" tono="ok" /> : null}
+                            {negociacionDemorada(r, ahora) ? <Etiqueta texto="⏰ Define si se concretó" tono="aviso" /> : null}
+                          </>
+                        ) : null,
+                      acciones: <AccionesNegociacion r={r} onNoConcreto={() => setAbierta({ id: r.id })} onConfirmada={() => avanzo(r, 2)} />,
+                    }),
+                  )}
+                </View>
+              ) : (
+                <Vacio icono="chat" texto="No tienes negociaciones abiertas. Cuando aceptes una solicitud, aquí defines si la renta se concretó." />
+              )}
+              <Cerradas titulo="No se concretaron" items={noConcretadas} ver={verCerradas} onVer={() => setVerCerradas(!verCerradas)}>
+                {(r, i) => fila(r, i)}
+              </Cerradas>
+            </>
+          ) : paso === 2 ? (
+            rentado.length ? (
+              <>
+                <Grupo titulo="Ya debían volver" alerta items={atrasadas}>
+                  {(r, i) =>
+                    fila(r, i, {
+                      extra: <Texto v="fino" peso={600} tono={color.mal}>⚠ Debía volver el {diaCO(r.recogida)}: sigue ocupando el equipo hasta que lo marques.</Texto>,
+                      acciones: <AccionesRentado r={r} onDevuelta={() => avanzo(r, 3)} onNovedad={() => setAbierta({ id: r.id, novedad: true })} />,
+                    })
+                  }
+                </Grupo>
+                <Grupo titulo="En el show" items={enShow}>
+                  {(r, i) =>
+                    fila(r, i, {
+                      extra: <Texto v="fino">Vuelve el {fechaCO(r.recogida)}</Texto>,
+                      acciones: <AccionesRentado r={r} onDevuelta={() => avanzo(r, 3)} onNovedad={() => setAbierta({ id: r.id, novedad: true })} />,
+                    })
+                  }
+                </Grupo>
+                <Grupo titulo="Por salir" items={porSalir}>
+                  {(r, i) => fila(r, i, { extra: <Texto v="fino">Sale el {fechaCO(r.entrega)} · el equipo ya está apartado</Texto> })}
+                </Grupo>
+              </>
             ) : (
-              <Vacio texto="Cuando tus clientes te califiquen, sus reseñas aparecen aquí y puedes responderlas." />
-            )
-          ) : pestana === "pendientes" ? (
-            pendientes.length ? (
-              <PorDia items={pendientes} ahora={ahora}>
-                {(r, i) => <FilaSolicitud key={r.id} r={r} perfil={perfiles[r.id]} primera={i === 0} onAbrir={() => setAbierta(r)} onListo={recargar} />}
-              </PorDia>
-            ) : (
-              <Vacio texto="No tienes solicitudes por confirmar. Cuando un cliente te pida una cotización, aparece aquí y te escribe por WhatsApp." />
+              <Vacio icono="camion" texto="Aquí verás las rentas confirmadas: el equipo queda apartado hasta que marques que volvió." />
             )
           ) : (
             <>
-              {porCalificar > 0 ? (
-                <View style={estilos.porCalificar}>
-                  <Icono n="escudo" tam={18} tinta={color.acento} />
-                  <Texto v="fino" tono={color.tinta} style={{ flex: 1 }}>
-                    {porCalificar === 1 ? "Tienes 1 cliente por calificar." : `Tienes ${porCalificar} clientes por calificar.`} Tu calificación (y si algo pasó con el equipo) ayuda a
-                    otras compañías a saber a quién le rentan.
-                  </Texto>
+              {calificadas === null ? <Aviso tono="aviso" texto="Falta ejecutar el SQL 0011_calificar_clientes.sql en Supabase para calificar a tus clientes." /> : null}
+              <Grupo titulo="Por calificar" alerta items={porCalificar}>
+                {(r, i) => fila(r, i, { calif: "por", extra: <Texto v="fino">Volvió el {diaCO(r.devuelta_en ?? r.recogida)}</Texto> })}
+              </Grupo>
+              <Grupo titulo={`Calificadas · últimos ${DIAS_PARA_CALIFICAR} días`} items={yaCalificadas}>
+                {(r, i) => fila(r, i, { calif: "hecha" })}
+              </Grupo>
+              {!devueltas.length ? <Vacio icono="estrella" texto="Cuando el equipo de una renta vuelva, aquí cuentas cómo te fue con el cliente y si hubo alguna novedad." /> : null}
+
+              <Texto v="etiqueta" style={{ marginTop: 6 }}>
+                Lo que dicen tus clientes de ti
+              </Texto>
+              {resenas.length ? (
+                <View style={estilos.lista}>
+                  {resenas.map((r, i) => (
+                    <FilaResena key={r.id} r={r} primera={i === 0} onListo={recargar} />
+                  ))}
                 </View>
-              ) : null}
-              {rentadas.length ? (
-                <PorDia items={rentadas} ahora={ahora}>
-                  {(r, i) => <FilaSolicitud key={r.id} r={r} perfil={perfiles[r.id]} calif={estadoCalif(r)} primera={i === 0} onAbrir={() => setAbierta(r)} onListo={recargar} />}
-                </PorDia>
               ) : (
-                <Vacio texto={terminadas.length ? "No tienes rentas en curso." : "Aquí verás las solicitudes que marcaste como rentadas hasta su fecha de recogida."} />
+                <Vacio texto="Cuando tus clientes te califiquen, sus reseñas aparecen aquí y puedes responderlas." />
               )}
-              {terminadas.length ? (
-                <>
-                  <Texto v="etiqueta" style={{ marginTop: 4 }}>
-                    Terminadas · últimos {DIAS_PARA_CALIFICAR} días
-                  </Texto>
-                  <PorDia items={terminadas} ahora={ahora}>
-                    {(r, i) => <FilaSolicitud key={r.id} r={r} perfil={perfiles[r.id]} calif={estadoCalif(r)} primera={i === 0} onAbrir={() => setAbierta(r)} onListo={recargar} />}
-                  </PorDia>
-                </>
-              ) : null}
             </>
           )}
         </>
       )}
 
-      {abierta ? (
-        <Ventana visible onCerrar={() => setAbierta(null)} titulo={abierta.cliente_nombre || "Cliente"} sub={`${abierta.codigo} · ${rangoCO(abierta.entrega, abierta.recogida)}`}>
+      {abierta && detalle ? (
+        <Ventana visible onCerrar={() => setAbierta(null)} titulo={detalle.cliente_nombre || "Cliente"} sub={`${detalle.codigo} · ${rangoCO(detalle.entrega, detalle.recogida)}`}>
           <TarjetaSolicitud
-            r={abierta}
+            r={detalle}
             vista="compania"
             ahora={ahora}
-            onCambio={() => {
-              setAbierta(null);
+            novedad={abierta.novedad}
+            onCambio={(a) => {
+              // Si la acción la hizo avanzar, se avisa a qué paso pasó; con «Hubo una novedad» la
+              // ventana sigue abierta para contar qué pasó.
+              if (a?.paso !== undefined) setMovida({ codigo: detalle.codigo, paso: a.paso, aviso: a.aviso });
+              if (!a?.seguir) setAbierta(null);
               void recargar();
             }}
           />
@@ -233,7 +355,90 @@ export function PanelVista({ compania, perfiles, calificadas, equipos, reservas,
   );
 }
 
-// Las solicitudes agrupadas día a día (Hoy, Mañana, fechas anteriores…), cada día con su título.
+// ---------------------------------------------------------------- Acciones de cada paso
+function AccionesSolicitud({ r, onRechazar, onAceptada }: { r: ReservaFila; onRechazar: () => void; onAceptada: (aviso: string) => void }) {
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState("");
+  async function aceptar() {
+    setOcupado(true);
+    setError("");
+    const res = await aceptarSolicitud(r);
+    setOcupado(false);
+    if (res.error) return setError(res.error);
+    onAceptada(res.aviso);
+  }
+  return (
+    <>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Boton titulo="Rechazar" tipo="secundario" chico onPress={onRechazar} deshabilitado={ocupado} style={{ flex: 1 }} />
+        <Boton titulo="Aceptar" tipo="whatsapp" chico cargando={ocupado} icono={<IconoWhatsApp tam={16} />} onPress={aceptar} style={{ flex: 1 }} />
+      </View>
+      {error ? <Aviso tono="mal" texto={error} /> : null}
+    </>
+  );
+}
+
+function AccionesNegociacion({ r, onNoConcreto, onConfirmada }: { r: ReservaFila; onNoConcreto: () => void; onConfirmada: () => void }) {
+  const [ocupado, setOcupado] = useState<"" | "wa" | "si">("");
+  const [error, setError] = useState("");
+  async function whatsapp() {
+    setOcupado("wa");
+    setError(await escribirAlCliente(r));
+    setOcupado("");
+  }
+  async function confirmar() {
+    setOcupado("si");
+    setError("");
+    const e = await cerrarNegociacion(r, true);
+    setOcupado("");
+    if (e) return setError(e);
+    onConfirmada();
+  }
+  return (
+    <>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Pressable
+          onPress={whatsapp}
+          disabled={ocupado !== ""}
+          style={({ pressed }) => [estilos.botonWa, (pressed || ocupado === "wa") && { opacity: 0.6 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Escribirle al cliente por WhatsApp"
+        >
+          <IconoWhatsApp tam={20} />
+        </Pressable>
+        <Boton titulo="No se concretó" tipo="secundario" chico onPress={onNoConcreto} deshabilitado={ocupado !== ""} style={{ flex: 1 }} />
+        <Boton titulo="Renta confirmada" chico cargando={ocupado === "si"} deshabilitado={ocupado === "wa"} onPress={confirmar} style={{ flex: 1.3 }} />
+      </View>
+      {error ? <Aviso tono="mal" texto={error} /> : null}
+    </>
+  );
+}
+
+function AccionesRentado({ r, onDevuelta, onNovedad }: { r: ReservaFila; onDevuelta: () => void; onNovedad: () => void }) {
+  const [ocupado, setOcupado] = useState<"" | "bien" | "novedad">("");
+  const [error, setError] = useState("");
+  async function devuelta(conNovedad: boolean) {
+    setOcupado(conNovedad ? "novedad" : "bien");
+    setError("");
+    const e = await marcarDevuelta(r);
+    setOcupado("");
+    if (e) return setError(e);
+    if (conNovedad) onNovedad();
+    onDevuelta();
+  }
+  return (
+    <>
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Boton titulo="Con novedad" tipo="secundario" chico cargando={ocupado === "novedad"} deshabilitado={ocupado === "bien"} onPress={() => devuelta(true)} style={{ flex: 1 }} />
+        <Boton titulo="Volvió sin novedades" chico cargando={ocupado === "bien"} deshabilitado={ocupado === "novedad"} onPress={() => devuelta(false)} style={{ flex: 1.7 }} />
+      </View>
+      {error ? <Aviso tono="mal" texto={error} /> : null}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------- Piezas de las listas
+// Las solicitudes agrupadas día a día (Hoy, Ayer, fechas anteriores…), cada día con su título.
 function PorDia({ items, ahora, children }: { items: ReservaFila[]; ahora: number; children: (r: ReservaFila, i: number) => ReactNode }) {
   const grupos: { titulo: string; filas: ReservaFila[] }[] = [];
   for (const r of items) {
@@ -250,6 +455,48 @@ function PorDia({ items, ahora, children }: { items: ReservaFila[]; ahora: numbe
         </View>
       ))}
     </>
+  );
+}
+
+// Un grupo con título (no se muestra si está vacío).
+function Grupo({ titulo, items, alerta = false, children }: { titulo: string; items: ReservaFila[]; alerta?: boolean; children: (r: ReservaFila, i: number) => ReactNode }) {
+  if (!items.length) return null;
+  return (
+    <View style={{ gap: 6 }}>
+      <Texto v="etiqueta" tono={alerta ? color.mal : undefined}>
+        {titulo} · {items.length}
+      </Texto>
+      <View style={estilos.lista}>{items.map((r, i) => children(r, i))}</View>
+    </View>
+  );
+}
+
+// Las que no siguieron (rechazadas o no concretadas, últimos 30 días), plegadas.
+function Cerradas({ titulo, items, ver, onVer, children }: { titulo: string; items: ReservaFila[]; ver: boolean; onVer: () => void; children: (r: ReservaFila, i: number) => ReactNode }) {
+  if (!items.length) return null;
+  return (
+    <View style={{ gap: 6 }}>
+      <Pressable onPress={onVer} style={estilos.plegar} accessibilityRole="button" accessibilityState={{ expanded: ver }}>
+        <Texto v="fino" peso={600} tono={color.suave} style={{ flex: 1 }}>
+          {titulo} · últimos 30 días ({items.length})
+        </Texto>
+        <View style={{ transform: [{ rotate: ver ? "90deg" : "0deg" }] }}>
+          <Icono n="flecha" tam={14} tinta={color.suave} />
+        </View>
+      </Pressable>
+      {ver ? <View style={estilos.lista}>{items.map((r, i) => children(r, i))}</View> : null}
+    </View>
+  );
+}
+
+function Recordatorio({ texto }: { texto: string }) {
+  return (
+    <View style={estilos.recordatorio}>
+      <Icono n="reloj" tam={20} tinta={color.aviso} grosor={2} />
+      <Texto v="fino" tono={color.tinta} style={{ flex: 1 }}>
+        {texto}
+      </Texto>
+    </View>
   );
 }
 
@@ -282,45 +529,10 @@ function Indicador({ valor, texto, onPress }: { valor: string; texto: string; on
   );
 }
 
-function PestanaBoton({
-  texto,
-  cuenta,
-  activa,
-  alerta = false,
-  punto = false,
-  onPress,
-}: {
-  texto: string;
-  cuenta: number;
-  activa: boolean;
-  alerta?: boolean;
-  punto?: boolean; // algo por hacer (p. ej. clientes por calificar)
-  onPress: () => void;
-}) {
-  return (
-    <Pressable
-      onPress={onPress}
-      style={[estilos.pestana, activa && estilos.pestanaActiva]}
-      accessibilityRole="tab"
-      accessibilityState={{ selected: activa }}
-      accessibilityHint={punto ? "Tienes clientes por calificar" : undefined}
-    >
-      <Texto peso={600} style={{ fontSize: 13.5 }} tono={activa ? color.tinta : color.suave} numberOfLines={1}>
-        {texto}
-      </Texto>
-      {cuenta > 0 ? (
-        <View style={[estilos.cuenta, alerta && { backgroundColor: color.coral }, !alerta && activa && { backgroundColor: color.acento }]}>
-          <Text style={estilos.cuentaTexto}>{cuenta}</Text>
-        </View>
-      ) : null}
-      {punto ? <View style={estilos.punto} /> : null}
-    </Pressable>
-  );
-}
-
-function Vacio({ texto }: { texto: string }) {
+function Vacio({ texto, icono }: { texto: string; icono?: "bandeja" | "chat" | "camion" | "estrella" }) {
   return (
     <View style={estilos.vacio}>
+      {icono ? <Icono n={icono} tam={26} tinta={color.lineaFuerte} /> : null}
       <Texto v="fino" style={{ textAlign: "center" }}>
         {texto}
       </Texto>
@@ -328,38 +540,29 @@ function Vacio({ texto }: { texto: string }) {
   );
 }
 
-// Una solicitud en una línea; las por confirmar traen sus dos acciones a la mano.
+// Una solicitud: quién la pide, qué pide, cuándo y en qué paso va. Las acciones del paso van debajo.
 function FilaSolicitud({
   r,
   perfil,
   calif = null,
   primera,
+  ahora,
+  extra,
   onAbrir,
-  onListo,
+  children,
 }: {
   r: ReservaFila;
   perfil?: PerfilCliente;
-  calif?: "por" | "hecha" | null; // si ya se puede calificar al cliente, y si ya lo calificaste
+  calif?: "por" | "hecha" | null; // si ya calificaste al cliente
   primera: boolean;
+  ahora: number;
+  extra?: ReactNode;
   onAbrir: () => void;
-  onListo: () => void;
+  children?: ReactNode;
 }) {
   const nombre = perfil?.nombre || r.cliente_nombre || "Cliente";
   const trabajo = lineaTrabajo(perfil);
   const resumen = perfil?.calificacion;
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState("");
-  const pendiente = r.estado === "pendiente";
-
-  async function marcarRentada() {
-    setOcupado(true);
-    setError("");
-    const { error: e } = await supabase.rpc("responder_reserva", { p_id: r.id, p_aceptar: true, p_motivo: null });
-    setOcupado(false);
-    if (e) return setError(mensajeError(e, "No pudimos guardar. Intenta de nuevo."));
-    if (NATIVO) Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    onListo();
-  }
 
   return (
     <View style={[estilos.solicitud, !primera && estilos.linea]}>
@@ -408,21 +611,17 @@ function FilaSolicitud({
           <Texto v="fino" numberOfLines={1}>
             {rangoCO(r.entrega, r.recogida)} · {r.modalidad === "entrega" ? r.lugar_nombre : "retiro en bodega"}
           </Texto>
+          {extra ? <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 }}>{extra}</View> : null}
           {calif ? (
             <View style={{ flexDirection: "row", marginTop: 4 }}>
               <Etiqueta texto={calif === "por" ? "Por calificar" : "✓ Calificado"} tono={calif === "por" ? "aviso" : "ok"} />
             </View>
           ) : null}
+          <LineaRenta r={r} ahora={ahora} />
         </View>
         <Icono n="flecha" tam={16} tinta={color.suave} />
       </Pressable>
-      {pendiente ? (
-        <View style={{ flexDirection: "row", gap: 8 }}>
-          <Boton titulo="No se concretó" tipo="secundario" chico onPress={onAbrir} deshabilitado={ocupado} style={{ flex: 1 }} />
-          <Boton titulo="Renta confirmada" chico cargando={ocupado} onPress={marcarRentada} style={{ flex: 1 }} />
-        </View>
-      ) : null}
-      {error ? <Aviso tono="mal" texto={error} /> : null}
+      {children}
     </View>
   );
 }
@@ -507,20 +706,6 @@ const estilos = StyleSheet.create({
   indicador: { flex: 1, alignItems: "center", gap: 4, paddingHorizontal: 4 },
   indicadorValor: { fontFamily: fuente[700], fontSize: 22, lineHeight: 28, color: color.tinta },
   separador: { width: 1, height: 34, backgroundColor: color.linea },
-  pestanas: { flexDirection: "row", backgroundColor: color.superficie2, borderRadius: radio.pildora, padding: 3, gap: 2 },
-  pestana: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, height: 38, borderRadius: radio.pildora, paddingHorizontal: 6 },
-  pestanaActiva: {
-    backgroundColor: color.superficie,
-    shadowColor: "#101828",
-    shadowOpacity: 0.1,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
-  },
-  cuenta: { minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: color.suave, alignItems: "center", justifyContent: "center" },
-  cuentaTexto: { fontFamily: fuente[700], fontSize: 11, color: "#FFFFFF" },
-  punto: { position: "absolute", top: 5, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: color.coral, borderWidth: 1.5, borderColor: color.superficie },
-  porCalificar: { flexDirection: "row", alignItems: "flex-start", gap: 10, backgroundColor: color.acentoSuave, borderRadius: radio.lg, padding: 14 },
   lista: { backgroundColor: color.superficie, borderRadius: radio.lg, borderWidth: 1, borderColor: color.linea, overflow: "hidden" },
   solicitud: { padding: 14, gap: 10 },
   linea: { borderTopWidth: 1, borderTopColor: color.linea },
@@ -528,5 +713,8 @@ const estilos = StyleSheet.create({
   avatar: { width: 44, height: 44, borderRadius: 22, backgroundColor: color.acentoSuave, alignItems: "center", justifyContent: "center" },
   avatarTexto: { fontFamily: fuente[700], fontSize: 15, color: color.acento },
   respuesta: { backgroundColor: color.superficie2, borderRadius: radio.sm, padding: 10, gap: 2 },
-  vacio: { padding: 20, borderRadius: radio.lg, borderWidth: 1, borderStyle: "dashed", borderColor: color.lineaFuerte },
+  vacio: { alignItems: "center", gap: 8, padding: 20, borderRadius: radio.lg, borderWidth: 1, borderStyle: "dashed", borderColor: color.lineaFuerte },
+  botonWa: { width: 44, height: 40, borderRadius: radio.pildora, backgroundColor: color.whatsapp, alignItems: "center", justifyContent: "center" },
+  plegar: { flexDirection: "row", alignItems: "center", gap: 8, paddingVertical: 6, paddingHorizontal: 4 },
+  recordatorio: { flexDirection: "row", alignItems: "flex-start", gap: 10, backgroundColor: color.avisoSuave, borderRadius: radio.lg, padding: 14 },
 });

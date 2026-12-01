@@ -11,7 +11,7 @@ export const metadata: Metadata = { title: "Panel" };
 
 // Las solicitudes que se ven arriba en el panel: las por confirmar y las rentadas que aún no terminan.
 const visibleEnPanel = (r: ReservaFila) =>
-  r.estado === "pendiente" || ((r.estado === "confirmada" || r.estado === "en_curso") && Date.parse(r.recogida) >= Date.now());
+  r.estado === "pendiente" || r.estado === "aceptada" || ((r.estado === "confirmada" || r.estado === "en_curso") && Date.parse(r.recogida) >= Date.now());
 
 export default function Panel() {
   return (

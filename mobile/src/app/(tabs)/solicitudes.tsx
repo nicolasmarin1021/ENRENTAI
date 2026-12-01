@@ -1,14 +1,16 @@
 import { router, useFocusEffect } from "expo-router";
 import { Fragment, useCallback, useState } from "react";
 import { AccesoMensajes } from "@/componentes/acceso-mensajes";
+import { MiWhatsApp } from "@/componentes/mi-whatsapp";
 import { TarjetaSolicitud, type MiResena } from "@/componentes/tarjeta-solicitud";
 import { tituloDiaCO } from "@/lib/formato";
-import { esActiva, RENTADA, SELECT_RESERVA, type ReservaFila } from "@/lib/reservas";
+import { esActiva, leerReservas, RENTADA, type ReservaFila } from "@/lib/reservas";
 import { useSesion } from "@/lib/sesion";
 import { supabase } from "@/lib/supabase";
 import { Aviso, Boton, Cargando, Encabezado, Pantalla, Segmentos, Tarjeta, Texto } from "@/ui/base";
 
-// Mis solicitudes: las cotizaciones que el cliente pidió por WhatsApp.
+// Mis solicitudes: lo que el cliente pidió desde su rider y en qué paso va cada una
+// (enviada → aceptada → renta confirmada → equipo devuelto).
 export default function Solicitudes() {
   const { usuario, nombre, listo } = useSesion();
   const [filas, setFilas] = useState<ReservaFila[]>([]);
@@ -25,13 +27,12 @@ export default function Solicitudes() {
       return;
     }
     if (!silencioso) setCargando(true);
-    const { data, error: e } = await supabase.from("reservas").select(SELECT_RESERVA).eq("cliente", usuario.id).order("entrega");
+    const { data: todas, error: e } = await leerReservas("cliente", usuario.id);
     if (e) {
       setError("No pudimos cargar tus solicitudes. Desliza hacia abajo para intentar de nuevo.");
       setCargando(false);
       return;
     }
-    const todas = (data ?? []) as unknown as ReservaFila[];
     const rentadas = todas.filter((r) => RENTADA.includes(r.estado)).map((r) => r.id);
     const { data: rs } = rentadas.length
       ? await supabase.from("resenas").select("reserva_id, estrellas, comentario").in("reserva_id", rentadas)
@@ -55,7 +56,7 @@ export default function Solicitudes() {
       <Pantalla>
         <Encabezado titulo="Mis solicitudes" />
         <Tarjeta>
-          <Texto>Entra o crea tu cuenta para ver las cotizaciones que pediste por WhatsApp.</Texto>
+          <Texto>Entra o crea tu cuenta para ver tus solicitudes y cómo va cada una.</Texto>
           <Boton titulo="Entrar" onPress={() => router.push("/entrar")} />
         </Tarjeta>
       </Pantalla>
@@ -73,9 +74,12 @@ export default function Solicitudes() {
     <Pantalla refrescando={cargando && filas.length > 0} onRefrescar={cargar}>
       <Encabezado
         titulo="Mis solicitudes"
-        sub={`Las cotizaciones que pediste por WhatsApp${nombre ? `, ${nombre}` : ""}. Cuando la compañía marca una como rentada, el equipo queda apartado para ti.`}
+        sub={`Lo que pediste${nombre ? `, ${nombre}` : ""}, paso a paso. Si la compañía acepta tu solicitud, te escribe por WhatsApp; cuando confirma la renta, el equipo queda apartado para ti.`}
       />
       <AccesoMensajes lado="cliente" />
+      {activas.length ? (
+        <MiWhatsApp soloSiFalta motivo="Las compañías que acepten tus solicitudes te escriben por WhatsApp. Sin tu número no te pueden contactar." />
+      ) : null}
       {sinCalificar && ver === "activas" ? (
         <Aviso tono="acento" texto="Tienes rentas que ya terminaron sin calificar. Califica a la compañía para ayudar a otros clientes.">
           <Boton titulo="Ver historial" chico tipo="secundario" onPress={() => setVer("historial")} />
@@ -96,14 +100,14 @@ export default function Solicitudes() {
         lista.map((r, i) => (
           <Fragment key={r.id}>
             {i === 0 || tituloDiaCO(lista[i - 1].creado, ahora) !== tituloDiaCO(r.creado, ahora) ? <Texto v="etiqueta">{tituloDiaCO(r.creado, ahora)}</Texto> : null}
-            <TarjetaSolicitud r={r} vista="cliente" resena={resenas.get(r.id) ?? null} ahora={ahora} onCambio={cargar} />
+            <TarjetaSolicitud r={r} vista="cliente" resena={resenas.get(r.id) ?? null} ahora={ahora} onCambio={() => void cargar()} />
           </Fragment>
         ))
       ) : (
         <Tarjeta>
           <Texto tono="#5A6072">
             {ver === "historial"
-              ? "Aquí verás las rentas que ya terminaron (para calificar a la compañía), las que no se concretaron y las que cancelaste."
+              ? "Aquí verás las rentas que ya terminaron (para calificar a la compañía), las que no siguieron y las que cancelaste."
               : "No tienes solicitudes activas."}
           </Texto>
           {ver === "activas" ? <Boton titulo="Buscar equipos" onPress={() => router.navigate("/buscar")} /> : null}

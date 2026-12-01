@@ -3,6 +3,7 @@ import type { EmailOtpType, User } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
 import { createContext, use, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { supabase, supabaseConfigurado } from "./supabase";
+import { normalizarWhatsApp } from "./whatsapp";
 
 // Quién está usando la app, su compañía (si tiene) y el modo en que la usa:
 // "necesito" (cliente que busca equipos) o "tengo" (compañía que los renta).
@@ -13,6 +14,7 @@ export type MiCompania = { id: string; nombre: string; verificada: boolean };
 type EstadoSesion = {
   usuario: { id: string; correo: string } | null;
   nombre: string;
+  whatsapp: string | null; // el WhatsApp de su perfil ("573001234567"), o null si no lo tiene
   compania: MiCompania | null;
   admin: boolean; // perfiles.es_admin: revisa las verificaciones de identidad
   modo: Modo;
@@ -92,7 +94,13 @@ async function entrarConEnlace(url: string): Promise<string> {
   return error ? "El enlace ya venció o ya se usó. Pide uno nuevo." : "";
 }
 
-type Perfil = { uid: string; nombre: string; admin: boolean; compania: MiCompania | null };
+type Perfil = { uid: string; nombre: string; telefono: string | null; admin: boolean; compania: MiCompania | null };
+
+// "300 123 4567" → "573001234567"; null si no es un celular que sirva para WhatsApp.
+export function whatsappDe(telefono: string | null | undefined) {
+  const n = normalizarWhatsApp(telefono ?? "");
+  return n.length >= 11 && n.length <= 15 ? n : null;
+}
 
 // Lee el perfil y, la primera vez, guarda en él el nombre y el celular que la persona escribió al
 // crear la cuenta (llegan en los metadatos del registro).
@@ -103,6 +111,7 @@ async function leerPerfil(uid: string, meta?: Record<string, unknown>): Promise<
   ]);
   const fila = p as { nombre: string | null; telefono: string | null; es_admin: boolean | null } | null;
   let nombre = fila?.nombre ?? "";
+  let telefono = fila?.telefono ?? null;
   const metaNombre = typeof meta?.nombre === "string" ? meta.nombre.trim().slice(0, 120) : "";
   const metaTelefono = typeof meta?.telefono === "string" ? meta.telefono.trim().slice(0, 20) : "";
   const cambios: { nombre?: string; telefono?: string } = {};
@@ -111,8 +120,9 @@ async function leerPerfil(uid: string, meta?: Record<string, unknown>): Promise<
   if (cambios.nombre || cambios.telefono) {
     const { error } = await supabase.from("perfiles").update(cambios).eq("id", uid);
     if (!error && cambios.nombre) nombre = cambios.nombre;
+    if (!error && cambios.telefono) telefono = cambios.telefono;
   }
-  return { uid, nombre, admin: fila?.es_admin === true, compania: (c as MiCompania | null) ?? null };
+  return { uid, nombre, telefono, admin: fila?.es_admin === true, compania: (c as MiCompania | null) ?? null };
 }
 
 export function SesionProvider({ children }: { children: ReactNode }) {
@@ -186,6 +196,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
 
   const vigente = user && perfil?.uid === user.id ? perfil : null;
   const nombre = vigente?.nombre ?? "";
+  const whatsapp = whatsappDe(vigente?.telefono);
   const compania = vigente?.compania ?? null;
   const admin = vigente?.admin ?? false;
 
@@ -205,6 +216,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       value={{
         usuario: user ? { id: user.id, correo: user.email ?? "" } : null,
         nombre,
+        whatsapp,
         compania,
         admin,
         modo,

@@ -118,7 +118,7 @@ export function TarjetaReserva({
       </div>
 
       {r.nota && <p className="bk-note">“{r.nota}”</p>}
-      {r.estado === "rechazada" && r.motivo_rechazo && <p className="bk-note">No se concretó: {r.motivo_rechazo}</p>}
+      {["rechazada", "no_concretada"].includes(r.estado) && r.motivo_rechazo && <p className="bk-note">Motivo: {r.motivo_rechazo}</p>}
       <footer className="bk-ft">
         <details>
           <summary>Detalle de la cotización</summary>
@@ -137,7 +137,7 @@ export function TarjetaReserva({
           {puedeCalificar && (
             <CalificarCompania reservaId={r.id} compania={r.companias?.nombre ?? "la compañía"} inicial={resena} />
           )}
-          {vista === "compania" && r.estado === "pendiente" && <ResponderReserva id={r.id} />}
+          {vista === "compania" && (r.estado === "pendiente" || r.estado === "aceptada") && <ResponderReserva id={r.id} />}
           {(
             <BotonPDF
               texto="Cotización PDF"
@@ -174,10 +174,10 @@ export function TarjetaReserva({
               }}
             />
           )}
-          {vista === "cliente" && futura && (r.estado === "pendiente" || r.estado === "confirmada") && (
+          {vista === "cliente" && futura && ["pendiente", "aceptada", "confirmada"].includes(r.estado) && (
             <CancelarReserva id={r.id} />
           )}
-          {vista === "cliente" && ["pendiente", "confirmada"].includes(r.estado) && (
+          {vista === "cliente" && ["pendiente", "aceptada", "confirmada"].includes(r.estado) && (
             <BotonPreguntar companiaId={r.compania_id} className="btn primary" texto={`Hola, te escribo por la solicitud ${r.codigo}: `}>
               Conversar con proveedor
             </BotonPreguntar>

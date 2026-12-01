@@ -1,18 +1,24 @@
 import { useEffect, useState } from "react";
 import { Alert, Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { fechaCO, pesos, plural, rangoCO } from "@/lib/formato";
+import { aceptarSolicitud, cerrarNegociacion, clienteConfirmar, escribirAlCliente, marcarDevuelta, rechazarSolicitud } from "@/lib/flujo";
+import { diaCO, fechaCO, pesos, plural, rangoCO } from "@/lib/formato";
 import { perfilDeSolicitud, type PerfilCliente } from "@/lib/perfil";
-import { ESTADOS_RESERVA, RENTADA, referencia, type ReservaFila } from "@/lib/reservas";
+import { ESTADOS_RESERVA, porVolver, RENTADA, referencia, type Paso, type ReservaFila } from "@/lib/reservas";
 import { mensajeError, supabase } from "@/lib/supabase";
 import { usePreguntar } from "@/lib/chat";
 import { compartirCotizacion, cotizacionDeSolicitud } from "@/lib/cotizacion";
 import { Aviso, Boton, Campo, Etiqueta, Fila, Tarjeta, Texto } from "@/ui/base";
-import { Estrellas, Icono } from "@/ui/iconos";
+import { Estrellas, Icono, IconoWhatsApp } from "@/ui/iconos";
 import { color, fuente, radio } from "@/tema";
 import { CalificarCliente } from "./calificar-cliente";
+import { LineaRenta } from "./flujo-renta";
 import { TarjetaPerfil } from "./perfil-cliente";
 
 export type MiResena = { estrellas: number; comentario: string | null };
+
+// Lo que pasó después de una acción: a qué paso avanzó la solicitud, un aviso para mostrar y si
+// la ventana del detalle debe seguir abierta (p. ej. para calificar después de «Hubo una novedad»).
+export type Cambio = { paso?: Paso; aviso?: string; seguir?: boolean };
 
 // Pregunta antes de algo que no se puede deshacer (en la web del computador usa confirm).
 function confirmar(titulo: string, texto: string, accion: string, si: () => void) {
@@ -32,13 +38,15 @@ export function TarjetaSolicitud({
   vista,
   resena = null,
   ahora,
+  novedad = false,
   onCambio,
 }: {
   r: ReservaFila;
   vista: "cliente" | "compania";
   resena?: MiResena | null;
   ahora: number;
-  onCambio: () => void; // recargar la lista después de una acción
+  novedad?: boolean; // la compañía llega desde «Hubo una novedad»: abre la calificación en «Algo pasó»
+  onCambio: (c?: Cambio) => void; // recargar la lista después de una acción
 }) {
   const [detalle, setDetalle] = useState(false);
   const [error, setError] = useState("");
@@ -59,6 +67,7 @@ export function TarjetaSolicitud({
   const est = ESTADOS_RESERVA[r.estado] ?? { texto: r.estado, tono: "" as const };
   const futura = Date.parse(r.entrega) > ahora;
   const puedeCalificar = vista === "cliente" && !futura && RENTADA.includes(r.estado);
+  const abierta = ["pendiente", "aceptada", "confirmada"].includes(r.estado);
   const logistica =
     (r.modalidad === "entrega"
       ? `Entrega en ${r.lugar_nombre} el ${fechaCO(r.entrega)} · recogida ${fechaCO(r.recogida)}`
@@ -87,7 +96,7 @@ export function TarjetaSolicitud({
   }
 
   if (vista === "compania") {
-    return <DetalleCompania r={r} perfil={perfil} futura={futura} logistica={logistica} ocupado={ocupado} error={error} bajarPDF={bajarPDF} onCambio={onCambio} />;
+    return <DetalleCompania r={r} perfil={perfil} ahora={ahora} novedad={novedad} logistica={logistica} ocupado={ocupado} error={error} bajarPDF={bajarPDF} onCambio={onCambio} />;
   }
 
   return (
@@ -97,6 +106,13 @@ export function TarjetaSolicitud({
         <Etiqueta texto={est.texto} tono={est.tono} />
         <Texto v="fino" style={{ flex: 1, textAlign: "right" }} numberOfLines={1}>
           {rangoCO(r.entrega, r.recogida)}
+        </Texto>
+      </View>
+
+      <View style={{ gap: 8 }}>
+        <LineaRenta r={r} ahora={ahora} detalle />
+        <Texto v="fino" tono={color.tinta}>
+          {queSigueCliente(r, ahora)}
         </Texto>
       </View>
 
@@ -131,7 +147,7 @@ export function TarjetaSolicitud({
       </View>
 
       {r.nota ? <Texto style={estilos.nota}>“{r.nota}”</Texto> : null}
-      {r.estado === "rechazada" && r.motivo_rechazo ? <Texto style={estilos.nota}>No se concretó: {r.motivo_rechazo}</Texto> : null}
+      {["rechazada", "no_concretada"].includes(r.estado) && r.motivo_rechazo ? <Texto style={estilos.nota}>Motivo: {r.motivo_rechazo}</Texto> : null}
       <Pressable onPress={() => setDetalle(!detalle)} accessibilityRole="button" style={{ paddingVertical: 2 }}>
         <Texto v="fino" peso={600} tono={color.acento}>
           {detalle ? "Ocultar detalle" : "Ver detalle de la cotización"}
@@ -149,13 +165,15 @@ export function TarjetaSolicitud({
 
       {error ? <Aviso tono="mal" texto={error} /> : null}
 
+      {r.estado === "aceptada" ? <ConfirmarCliente r={r} onListo={() => onCambio()} /> : null}
+
       <View style={{ gap: 8 }}>
         <Boton titulo="Cotización PDF" tipo="secundario" bloque deshabilitado={ocupado} onPress={bajarPDF} />
-        {["pendiente", "confirmada"].includes(r.estado) ? (
+        {abierta ? (
           <Boton titulo="Conversar con proveedor" tipo="primario" bloque icono={<Icono n="chat" tam={18} tinta="#FFFFFF" grosor={2} />} cargando={chat.abriendo} onPress={conversar} />
         ) : null}
         {puedeCalificar ? <Calificar reservaId={r.id} compania={r.companias?.nombre ?? "la compañía"} inicial={resena} onListo={onCambio} /> : null}
-        {futura && (r.estado === "pendiente" || r.estado === "confirmada") ? (
+        {futura && abierta ? (
           <Boton titulo="Cancelar solicitud" tipo="peligro" bloque deshabilitado={ocupado} onPress={cancelar} />
         ) : null}
         {chat.error ? <Aviso tono="mal" texto={chat.error} /> : null}
@@ -165,11 +183,12 @@ export function TarjetaSolicitud({
 }
 
 // La solicitud vista por la compañía (dentro de la ventana que se abre desde el Panel): sin cajas dentro
-// de cajas, solo secciones separadas por líneas: cliente, pedido, total y lo que puede hacer.
+// de cajas, solo secciones separadas por líneas: en qué paso va, cliente, pedido, total y lo que puede hacer.
 function DetalleCompania({
   r,
   perfil,
-  futura,
+  ahora,
+  novedad,
   logistica,
   ocupado,
   error,
@@ -178,16 +197,18 @@ function DetalleCompania({
 }: {
   r: ReservaFila;
   perfil: PerfilCliente | null;
-  futura: boolean;
+  ahora: number;
+  novedad: boolean;
   logistica: string;
   ocupado: boolean;
   error: string;
   bajarPDF: () => void;
-  onCambio: () => void;
+  onCambio: (c?: Cambio) => void;
 }) {
   const [detalle, setDetalle] = useState(false);
   const est = ESTADOS_RESERVA[r.estado] ?? { texto: r.estado, tono: "" as const };
   const km = r.distancia_km !== null ? ` · a ${String(Math.round(Number(r.distancia_km) * 10) / 10).replace(".", ",")} km de tu bodega` : "";
+  const atrasada = porVolver(r, ahora);
   return (
     <View style={{ gap: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
@@ -195,6 +216,16 @@ function DetalleCompania({
         <Texto v="fino" style={{ flex: 1 }} numberOfLines={1}>
           Enviada el {fechaCO(r.creado)}
         </Texto>
+      </View>
+
+      {/* En qué paso va y qué sigue */}
+      <View style={{ gap: 10 }}>
+        <LineaRenta r={r} ahora={ahora} detalle />
+        <View style={[estilos.sigue, atrasada && { backgroundColor: color.malSuave }]}>
+          <Texto v="fino" tono={atrasada ? color.mal : color.tinta}>
+            {queSigueCompania(r, ahora)}
+          </Texto>
+        </View>
       </View>
 
       {perfil ? (
@@ -223,7 +254,7 @@ function DetalleCompania({
         </Texto>
         <Texto v="fino">{logistica}</Texto>
         {r.nota ? <Texto style={estilos.nota}>“{r.nota}”</Texto> : null}
-        {r.estado === "rechazada" && r.motivo_rechazo ? <Texto style={estilos.nota}>No se concretó: {r.motivo_rechazo}</Texto> : null}
+        {["rechazada", "no_concretada"].includes(r.estado) && r.motivo_rechazo ? <Texto style={estilos.nota}>Motivo: {r.motivo_rechazo}</Texto> : null}
       </View>
 
       <View style={estilos.sep} />
@@ -257,19 +288,77 @@ function DetalleCompania({
       {error ? <Aviso tono="mal" texto={error} /> : null}
       <View style={{ gap: 8 }}>
         {r.estado === "pendiente" ? (
-          <>
-            <Responder id={r.id} onListo={onCambio} />
-            <Boton titulo="Descargar cotización en PDF" tipo="enlace" deshabilitado={ocupado} onPress={bajarPDF} />
-          </>
-        ) : (
-          <>
-            {!futura && RENTADA.includes(r.estado) ? <CalificarCliente reservaId={r.id} nombre={perfil?.nombre || r.cliente_nombre || ""} onListo={onCambio} /> : null}
-            <Boton titulo="Descargar cotización en PDF" tipo="secundario" bloque deshabilitado={ocupado} onPress={bajarPDF} />
-          </>
-        )}
+          <PasoSolicitud r={r} onCambio={onCambio} />
+        ) : r.estado === "aceptada" ? (
+          <PasoNegociacion r={r} onCambio={onCambio} />
+        ) : r.estado === "confirmada" || r.estado === "en_curso" ? (
+          <PasoRentado r={r} ahora={ahora} onCambio={onCambio} />
+        ) : r.estado === "completada" ? (
+          <CalificarCliente reservaId={r.id} nombre={perfil?.nombre || r.cliente_nombre || ""} conNovedad={novedad} onListo={() => onCambio()} />
+        ) : null}
+        <Boton
+          titulo="Descargar cotización en PDF"
+          tipo={r.estado === "pendiente" || r.estado === "completada" ? "enlace" : "secundario"}
+          bloque
+          deshabilitado={ocupado}
+          onPress={bajarPDF}
+        />
       </View>
     </View>
   );
+}
+
+// Qué sigue en esta renta, dicho para la compañía.
+function queSigueCompania(r: ReservaFila, ahora: number) {
+  switch (r.estado) {
+    case "pendiente":
+      return "Acepta o rechaza esta solicitud. Al aceptarla se abre WhatsApp con el resumen del rider para el cliente. Todavía no aparta equipo.";
+    case "aceptada":
+      return r.cliente_confirma
+        ? "El cliente dice que la renta sí se concretó. Márcala como «Renta confirmada» para apartar el equipo en tu inventario."
+        : "Cuadra los detalles por WhatsApp y marca si la renta se concretó. El equipo todavía no está apartado: se aparta cuando confirmes la renta.";
+    case "confirmada":
+    case "en_curso":
+      if (porVolver(r, ahora)) return `Debía volver el ${diaCO(r.recogida)}. Márcalo como devuelto para que el equipo quede libre en tu inventario.`;
+      return Date.parse(r.entrega) > ahora
+        ? `El equipo quedó apartado en tu inventario. Sale el ${fechaCO(r.entrega)}.`
+        : `El equipo está en el show. Vuelve el ${fechaCO(r.recogida)}.`;
+    case "completada":
+      return "El equipo volvió y quedó libre en tu inventario. Cuenta cómo te fue con el cliente y si hubo alguna novedad.";
+    case "rechazada":
+      return "Rechazaste esta solicitud.";
+    case "no_concretada":
+      return r.cliente_confirma === false ? "El cliente indicó que la renta no se concretó. El equipo sigue libre." : "Esta renta no se concretó. El equipo sigue libre.";
+    case "cancelada":
+      return "El cliente canceló esta solicitud.";
+    default:
+      return "";
+  }
+}
+
+// Qué sigue en esta renta, dicho para el cliente.
+function queSigueCliente(r: ReservaFila, ahora: number) {
+  switch (r.estado) {
+    case "pendiente":
+      return "La compañía está revisando tu solicitud. Si la acepta, te escribe por WhatsApp con el resumen.";
+    case "aceptada":
+      return r.cliente_confirma
+        ? "Solo falta que la compañía confirme la renta."
+        : "¡La compañía aceptó! Te escribe por WhatsApp para cuadrar los detalles. El equipo queda apartado cuando confirme la renta.";
+    case "confirmada":
+    case "en_curso":
+      return Date.parse(r.entrega) > ahora ? "Renta confirmada: el equipo está apartado para ti." : "Renta confirmada: el equipo está contigo.";
+    case "completada":
+      return "El equipo volvió a la bodega. ¡Gracias por rentar! Califica a la compañía.";
+    case "rechazada":
+      return "La compañía no pudo atender esta solicitud. Busca otra compañía con equipo libre.";
+    case "no_concretada":
+      return r.cliente_confirma === false ? "Le contaste a la compañía que la renta no se concretó." : "Esta renta no se concretó.";
+    case "cancelada":
+      return "Cancelaste esta solicitud.";
+    default:
+      return "";
+  }
 }
 
 // El cliente califica a la compañía (de 1 a 5 estrellas y un comentario opcional).
@@ -337,33 +426,126 @@ function Calificar({
   );
 }
 
-// La compañía marca la solicitud como rentada (aparta el equipo) o como no concretada.
-function Responder({ id, onListo }: { id: string; onListo: () => void }) {
-  const [noConcreto, setNoConcreto] = useState(false);
+// Paso 2 visto por el cliente: cuenta si la renta se concretó. «Sí» le llega a la compañía (que es la
+// que confirma y aparta el equipo); «No» cierra la negociación.
+function ConfirmarCliente({ r, onListo }: { r: ReservaFila; onListo: () => void }) {
+  const [ocupado, setOcupado] = useState<"" | "si" | "no">("");
+  const [error, setError] = useState("");
+  const compania = r.companias?.nombre ?? "la compañía";
+
+  async function responder(si: boolean) {
+    setOcupado(si ? "si" : "no");
+    setError("");
+    const e = await clienteConfirmar(r, si);
+    setOcupado("");
+    if (e) return setError(e);
+    onListo();
+  }
+
+  if (r.cliente_confirma) {
+    return (
+      <View style={[estilos.confirma, { backgroundColor: color.okSuave }]}>
+        <Icono n="check" tam={18} tinta={color.ok} grosor={2.4} />
+        <Texto v="fino" tono={color.tinta} style={{ flex: 1 }}>
+          Le contaste a {compania} que la renta sí se concretó. Falta que confirme la renta para apartar el equipo.
+        </Texto>
+      </View>
+    );
+  }
+  return (
+    <View style={[estilos.confirma, { flexDirection: "column", alignItems: "stretch" }]}>
+      <Texto peso={600}>¿Se concretó la renta con {compania}?</Texto>
+      <Texto v="fino">Cuéntanos cuando se pongan de acuerdo por WhatsApp. Así tu solicitud queda al día.</Texto>
+      {error ? <Aviso tono="mal" texto={error} /> : null}
+      <View style={{ flexDirection: "row", gap: 8 }}>
+        <Boton
+          titulo="No se concretó"
+          tipo="secundario"
+          chico
+          cargando={ocupado === "no"}
+          deshabilitado={ocupado === "si"}
+          style={{ flex: 1 }}
+          onPress={() => confirmar("¿La renta no se concretó?", `La solicitud ${r.codigo} se cerrará y ${compania} lo verá en su Panel.`, "No se concretó", () => responder(false))}
+        />
+        <Boton titulo="Sí, se concretó" chico cargando={ocupado === "si"} deshabilitado={ocupado === "no"} style={{ flex: 1 }} onPress={() => responder(true)} />
+      </View>
+    </View>
+  );
+}
+
+// Paso 1 · Aceptar (abre WhatsApp con el resumen) o rechazar con un motivo.
+function PasoSolicitud({ r, onCambio }: { r: ReservaFila; onCambio: (c?: Cambio) => void }) {
+  const [rechazar, setRechazar] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
 
-  async function responder(rentada: boolean) {
+  async function aceptar() {
     setOcupado(true);
     setError("");
-    const { error: e } = await supabase.rpc("responder_reserva", {
-      p_id: id,
-      p_aceptar: rentada,
-      p_motivo: rentada ? null : motivo.trim() || null,
-    });
+    const res = await aceptarSolicitud(r);
     setOcupado(false);
-    if (e) return setError(mensajeError(e, "No pudimos guardar. Intenta de nuevo."));
-    onListo();
+    if (res.error) return setError(res.error);
+    onCambio({ paso: 1, aviso: res.aviso });
+  }
+  async function noAceptar() {
+    setOcupado(true);
+    setError("");
+    const e = await rechazarSolicitud(r, motivo);
+    setOcupado(false);
+    if (e) return setError(e);
+    onCambio();
   }
 
-  if (noConcreto) {
+  if (rechazar) {
     return (
       <View style={{ gap: 10 }}>
         <Campo etiqueta="Motivo (opcional, lo ve el cliente)" value={motivo} onChangeText={setMotivo} placeholder="Ej.: No tenemos disponibilidad ese día" />
         {error ? <Aviso tono="mal" texto={error} /> : null}
         <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-          <Boton titulo="Marcar como no concretada" tipo="peligro" cargando={ocupado} onPress={() => responder(false)} />
+          <Boton titulo="Rechazar solicitud" tipo="peligro" cargando={ocupado} onPress={noAceptar} />
+          <Boton titulo="Volver" tipo="enlace" onPress={() => setRechazar(false)} />
+        </View>
+      </View>
+    );
+  }
+  return (
+    <View style={{ gap: 8 }}>
+      {error ? <Aviso tono="mal" texto={error} /> : null}
+      <Boton titulo="Aceptar y escribir por WhatsApp" tipo="whatsapp" bloque cargando={ocupado} icono={<IconoWhatsApp tam={18} />} onPress={aceptar} />
+      <Boton titulo="Rechazar" tipo="secundario" bloque deshabilitado={ocupado} onPress={() => setRechazar(true)} />
+    </View>
+  );
+}
+
+// Paso 2 · «Renta confirmada» (aparta el equipo) o «No se concretó», y volver a escribir por WhatsApp.
+function PasoNegociacion({ r, onCambio }: { r: ReservaFila; onCambio: (c?: Cambio) => void }) {
+  const [noConcreto, setNoConcreto] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  const [ocupado, setOcupado] = useState<"" | "wa" | "si" | "no">("");
+  const [error, setError] = useState("");
+
+  async function cerrar(rentada: boolean) {
+    setOcupado(rentada ? "si" : "no");
+    setError("");
+    const e = await cerrarNegociacion(r, rentada, motivo);
+    setOcupado("");
+    if (e) return setError(e);
+    onCambio(rentada ? { paso: 2, aviso: "El equipo quedó apartado en tu inventario." } : undefined);
+  }
+  async function whatsapp() {
+    setOcupado("wa");
+    setError(await escribirAlCliente(r));
+    setOcupado("");
+  }
+
+  if (noConcreto) {
+    return (
+      <View style={{ gap: 10 }}>
+        <Campo etiqueta="Motivo (opcional, lo ve el cliente)" value={motivo} onChangeText={setMotivo} placeholder="Ej.: El cliente consiguió otro proveedor" />
+        {error ? <Aviso tono="mal" texto={error} /> : null}
+        <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
+          <Boton titulo="Marcar como no concretada" tipo="peligro" cargando={ocupado === "no"} onPress={() => cerrar(false)} />
           <Boton titulo="Volver" tipo="enlace" onPress={() => setNoConcreto(false)} />
         </View>
       </View>
@@ -372,8 +554,41 @@ function Responder({ id, onListo }: { id: string; onListo: () => void }) {
   return (
     <View style={{ gap: 8 }}>
       {error ? <Aviso tono="mal" texto={error} /> : null}
-      <Boton titulo="Renta confirmada" bloque cargando={ocupado} onPress={() => responder(true)} />
-      <Boton titulo="No se concretó" tipo="secundario" bloque deshabilitado={ocupado} onPress={() => setNoConcreto(true)} />
+      <Boton titulo="Renta confirmada" bloque cargando={ocupado === "si"} deshabilitado={ocupado === "wa"} onPress={() => cerrar(true)} />
+      <Boton titulo="No se concretó" tipo="secundario" bloque deshabilitado={ocupado !== ""} onPress={() => setNoConcreto(true)} />
+      <Boton titulo="Escribirle por WhatsApp" tipo="whatsapp" bloque cargando={ocupado === "wa"} icono={<IconoWhatsApp tam={18} />} onPress={whatsapp} />
+    </View>
+  );
+}
+
+// Paso 3 · El equipo volvió (sin novedades, o con una novedad que se cuenta en la calificación).
+function PasoRentado({ r, ahora, onCambio }: { r: ReservaFila; ahora: number; onCambio: (c?: Cambio) => void }) {
+  const [ocupado, setOcupado] = useState<"" | "bien" | "novedad">("");
+  const [error, setError] = useState("");
+
+  async function devuelta(conNovedad: boolean) {
+    setOcupado(conNovedad ? "novedad" : "bien");
+    setError("");
+    const e = await marcarDevuelta(r);
+    setOcupado("");
+    if (e) return setError(e);
+    // Con una novedad, la ventana sigue abierta para calificar al cliente y contar qué pasó.
+    onCambio({ paso: 3, seguir: conNovedad, aviso: conNovedad ? "Cuenta qué pasó con el equipo." : "El equipo quedó libre en tu inventario." });
+  }
+
+  if (Date.parse(r.entrega) > ahora) return null; // todavía no ha salido
+  return (
+    <View style={{ gap: 8 }}>
+      {error ? <Aviso tono="mal" texto={error} /> : null}
+      <Boton titulo="Volvió sin novedades" bloque cargando={ocupado === "bien"} deshabilitado={ocupado === "novedad"} onPress={() => devuelta(false)} />
+      <Boton
+        titulo="Volvió con una novedad o daño"
+        tipo="secundario"
+        bloque
+        cargando={ocupado === "novedad"}
+        deshabilitado={ocupado === "bien"}
+        onPress={() => devuelta(true)}
+      />
     </View>
   );
 }
@@ -385,5 +600,7 @@ const estilos = StyleSheet.create({
   sep: { height: 1, backgroundColor: color.linea },
   nota: { fontStyle: "italic", color: color.suave, fontSize: 14 },
   detalle: { gap: 2, borderTopWidth: 1, borderTopColor: color.linea, paddingTop: 8 },
+  sigue: { backgroundColor: color.superficie2, borderRadius: radio.md, padding: 12 },
+  confirma: { flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: color.acentoSuave, borderRadius: radio.md, padding: 14 },
   calificar: { gap: 10, backgroundColor: color.acentoSuave, borderRadius: radio.md, padding: 14 },
 });

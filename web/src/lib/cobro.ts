@@ -40,8 +40,10 @@ export function calcularCobro(
 // Nombres de los estados en la BETA: la compañía marca cada solicitud como rentada o no concretada.
 export const ESTADOS_RESERVA: Record<string, { texto: string; tono: "" | "ok" | "warn" | "accent" }> = {
   pendiente: { texto: "Por confirmar", tono: "warn" },
+  aceptada: { texto: "En negociación", tono: "accent" }, // SQL 0015 (la app ya usa los 4 pasos)
   confirmada: { texto: "Rentada", tono: "accent" },
-  rechazada: { texto: "No se concretó", tono: "" },
+  rechazada: { texto: "Rechazada", tono: "" },
+  no_concretada: { texto: "No se concretó", tono: "" },
   cancelada: { texto: "Cancelada", tono: "" },
   en_curso: { texto: "Equipo en el show", tono: "ok" },
   completada: { texto: "Completada", tono: "" },

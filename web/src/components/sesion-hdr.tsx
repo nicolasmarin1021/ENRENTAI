@@ -22,7 +22,7 @@ export async function SesionHdr() {
   const reservas = () => supabase.from("reservas").select("id", { count: "exact", head: true });
   const [misReservas, porResponder] = await Promise.all([
     // Solicitudes activas: por confirmar o rentadas cuya recogida aún no pasa (igual que en "Mis solicitudes").
-    contar(reservas().eq("cliente", s.id).in("estado", ["pendiente", "confirmada", "en_curso"]).gte("recogida", ahoraISO())),
+    contar(reservas().eq("cliente", s.id).in("estado", ["pendiente", "aceptada", "confirmada", "en_curso"]).gte("recogida", ahoraISO())),
     s.compania ? contar(reservas().eq("compania_id", s.compania.id).eq("estado", "pendiente")) : 0,
   ]);
 

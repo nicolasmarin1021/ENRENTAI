@@ -102,6 +102,9 @@ const UI: Record<string, string> = {
   corazon: "M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z",
   chat: "M20 14.5a2 2 0 0 1-2 2H8.5L4 20.5V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2zM8 9h8M8 12.5h5",
   enviar: "M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5z",
+  bandeja: "M3.5 13.5h4.5l1.5 2.5h5l1.5-2.5h4.5M3.5 13.5 6.5 5h11l3 8.5V19h-17z",
+  estrella: "M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z",
+  reloj: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3.5 2",
 };
 
 export function Icono({ n, tam = 20, tinta = color.tinta, grosor = 1.8 }: { n: keyof typeof UI; tam?: number; tinta?: string; grosor?: number }) {

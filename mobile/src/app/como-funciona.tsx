@@ -14,14 +14,14 @@ import { color, fuente, margen, radio } from "@/tema";
 
 const CLIENTE: [string, string][] = [
   ["Arma tu rider", "Elige qué necesitas, las fechas y el lugar del show. El mapa te muestra las compañías con equipo libre."],
-  ["Cotiza por WhatsApp", "Con un toque se abre WhatsApp con tu rider, fechas y lugar ya escritos."],
+  ["Envía tu solicitud", "Con un toque le llega tu rider a la compañía. Si la acepta, te escribe por WhatsApp con todo el resumen."],
   ["Acuerda con la compañía", "Precio final, forma de pago, entrega y recogida."],
-  ["Queda apartado", "Cuando la compañía marca tu solicitud como rentada, el equipo queda reservado para ti."],
+  ["Queda apartado", "Cuando la compañía confirma la renta, el equipo queda reservado para ti."],
 ];
 const COMPANIA: [string, string][] = [
   ["Registra tu compañía", "Con tu WhatsApp, que es donde te llegan las cotizaciones."],
   ["Publica tu inventario", "Fotos, unidades y precio por día, más tus tarifas de transporte y técnico."],
-  ["Responde y aparta", "Cuando cierres el trato, marca la solicitud como rentada para apartar el equipo en tu agenda."],
+  ["Acepta y aparta", "Acepta la solicitud y escríbele al cliente por WhatsApp. Cuando cierren el trato, marca «Renta confirmada» para apartar el equipo; cuando vuelva, márcalo como devuelto."],
 ];
 const CONDICIONES: { ico: "escudo" | "info" | "buscar" | "chat"; t: string; x: string }[] = [
   { ico: "escudo", t: "ENRENTA no cobra ni recibe pagos", x: "El alquiler y cualquier garantía se acuerdan y se pagan directamente entre cliente y compañía." },

@@ -2,27 +2,29 @@ import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import { useState } from "react";
 import { Platform, StyleSheet, Switch, View } from "react-native";
+import { MiWhatsApp } from "@/componentes/mi-whatsapp";
 import { useCatalogo, type CompaniaPublica, type EquipoPublico } from "@/lib/catalogo";
 import { compartirCotizacion, type DatosCotizacion } from "@/lib/cotizacion";
 import { aISO, diasDeRenta, pesos, plural, textoFecha } from "@/lib/formato";
 import { cotizar, textoKm } from "@/lib/geo";
-import { direccionCompleta, nombreConCiudad, usePedido, type ItemRider } from "@/lib/pedido";
+import { direccionCompleta, usePedido, type ItemRider } from "@/lib/pedido";
 import { useSesion } from "@/lib/sesion";
 import { mensajeError, supabase } from "@/lib/supabase";
-import { abrirWhatsApp, mensajeSolicitud } from "@/lib/whatsapp";
 import { Aviso, Boton, Campo, Cantidad, Encabezado, Fila, Pantalla, Segmentos, Tarjeta, Texto } from "@/ui/base";
 import { Icono } from "@/ui/iconos";
 import { color } from "@/tema";
 
 type Linea = { i: ItemRider; e: EquipoPublico };
-type Resultado = { compania: string; codigo?: string; whatsapp?: string; mensaje?: string; error?: string; pdf?: DatosCotizacion };
+type Resultado = { compania: string; codigo?: string; error?: string; pdf?: DatosCotizacion };
 
 // Tu rider: la lista de equipos para un show. En la BETA cada compañía recibe su propia
-// solicitud por WhatsApp; el precio final y el pago se acuerdan con ella.
+// solicitud en ENRENTA; si la acepta, le escribe al cliente por WhatsApp con el resumen y ahí
+// acuerdan el precio final y el pago.
 export default function Rider() {
   const { catalogo } = useCatalogo();
   const { pedido, guardar, libres, cambiar, recargarOcupadas } = usePedido();
-  const { usuario, nombre: nombreCliente } = useSesion();
+  const { usuario, nombre: nombreCliente, whatsapp } = useSesion();
+  const [faltaWa, setFaltaWa] = useState(false); // tocó «Rentar» sin tener su WhatsApp
   const [errorPdf, setErrorPdf] = useState("");
   const [resultados, setResultados] = useState<Resultado[]>([]);
   const [enviando, setEnviando] = useState<string | null>(null);
@@ -86,10 +88,16 @@ export default function Rider() {
     setErrorPdf(await compartirCotizacion(d));
   }
 
-  // Crea la solicitud en ENRENTA y abre WhatsApp con el mensaje ya escrito para esa compañía.
+  // Crea la solicitud en ENRENTA (no abre WhatsApp): la compañía la acepta o la rechaza en su
+  // Panel y, si la acepta, es ella quien le escribe al cliente por WhatsApp.
   async function pedirCotizacion(g: Grupo) {
     if (!usuario) {
       router.push("/entrar");
+      return;
+    }
+    // Sin WhatsApp la compañía no le puede escribir cuando acepte: primero lo agrega (arriba).
+    if (!whatsapp) {
+      setFaltaWa(true);
       return;
     }
     setEnviando(g.c.id);
@@ -112,21 +120,9 @@ export default function Rider() {
       setResultados((r) => [...otros(r), { compania: g.c.nombre, error: mensajeError(error, "No pudimos crear la solicitud. Revisa tu conexión e intenta de nuevo.") }]);
       return;
     }
-    const d = data as { codigo: string; whatsapp: string };
-    const mensaje = mensajeSolicitud({
-      compania: g.c.nombre,
-      codigo: d.codigo,
-      entrega: aISO(pedido.entrega),
-      recogida: aISO(pedido.recogida),
-      lugar: nombreConCiudad(lugar!),
-      modalidad: g.modalidad,
-      tecnico: g.cobro.tecnico > 0 ? (g.c.tecnico_nombre ?? "técnico") : null,
-      items: g.lineas.map(({ i, e }) => ({ nombre: e.nombre, cantidad: i.cantidad })),
-      referencia: g.cobro.referencia,
-      nota: pedido.nota,
-    });
+    const d = data as { codigo: string };
     if (Platform.OS !== "web") Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setResultados((r) => [...otros(r), { compania: g.c.nombre, codigo: d.codigo, whatsapp: d.whatsapp, mensaje, pdf: datosPDF(g, d.codigo) }]);
+    setResultados((r) => [...otros(r), { compania: g.c.nombre, codigo: d.codigo, pdf: datosPDF(g, d.codigo) }]);
     // Los equipos de esa compañía salen del rider: ya quedaron en la solicitud.
     guardar((p) => {
       const opciones = { ...p.opciones };
@@ -134,7 +130,6 @@ export default function Rider() {
       return { ...p, rider: p.rider.filter((i) => i.compania_id !== g.c.id), opciones };
     });
     recargarOcupadas();
-    abrirWhatsApp(d.whatsapp, mensaje).catch(() => {});
   }
 
   return (
@@ -150,11 +145,14 @@ export default function Rider() {
 
       {resultados.map((r) =>
         r.codigo ? (
-          <Aviso key={r.compania} tono="ok" texto={`Solicitud ${r.codigo} lista para ${r.compania}. Envía el mensaje en WhatsApp para que te responda.`}>
+          <Aviso
+            key={r.compania}
+            tono="ok"
+            texto={`Solicitud ${r.codigo} enviada a ${r.compania}. Si la acepta, te escribe por WhatsApp con el resumen para cuadrar los detalles. El equipo queda apartado cuando confirme la renta.`}
+          >
             <View style={{ flexDirection: "row", gap: 8, flexWrap: "wrap" }}>
-              <Boton titulo="Abrir de nuevo" tipo="primario" chico onPress={() => abrirWhatsApp(r.whatsapp!, r.mensaje!)} />
+              <Boton titulo="Ver cómo va" tipo="primario" chico onPress={() => router.navigate("/solicitudes")} />
               {r.pdf ? <Boton titulo="Cotización en PDF" tipo="secundario" chico onPress={() => bajarPDF(r.pdf!)} /> : null}
-              <Boton titulo="Mis solicitudes" tipo="secundario" chico onPress={() => router.navigate("/solicitudes")} />
             </View>
           </Aviso>
         ) : (
@@ -163,6 +161,13 @@ export default function Rider() {
       )}
 
       {errorPdf ? <Aviso tono="mal" texto={errorPdf} /> : null}
+
+      {usuario && pedido.rider.length > 0 ? (
+        <>
+          {faltaWa && !whatsapp ? <Aviso tono="mal" texto="Para rentar, primero agrega tu WhatsApp aquí abajo." /> : null}
+          <MiWhatsApp soloSiFalta motivo="Cuando una compañía acepte tu solicitud, te escribe a este número con el resumen de tu rider." />
+        </>
+      ) : null}
 
       {huerfanos.length > 0 ? (
         <Aviso tono="aviso" texto={huerfanos.length === 1 ? "Un equipo de tu rider ya no está publicado." : `${huerfanos.length} equipos de tu rider ya no están publicados.`}>

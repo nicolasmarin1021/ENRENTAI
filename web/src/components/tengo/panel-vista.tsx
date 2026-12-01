@@ -43,11 +43,11 @@ export function PanelVista({
   resenas: Resena[];
   verificados?: string[]; // solicitudes cuyo cliente tiene la identidad verificada
 }) {
-  const pendientes = reservas.filter((r) => r.estado === "pendiente");
+  const pendientes = reservas.filter((r) => r.estado === "pendiente" || r.estado === "aceptada");
   const rentada = (r: ReservaFila) => r.estado === "confirmada" || r.estado === "en_curso";
   const enCurso = reservas.filter((r) => rentada(r) && vigente(r));
   const historial = reservas
-    .filter((r) => ["completada", "cancelada", "rechazada"].includes(r.estado) || (rentada(r) && !vigente(r)))
+    .filter((r) => ["completada", "cancelada", "rechazada", "no_concretada"].includes(r.estado) || (rentada(r) && !vigente(r)))
     .sort((a, b) => (b.actualizado ?? b.creado).localeCompare(a.actualizado ?? a.creado))
     .slice(0, 6);
 

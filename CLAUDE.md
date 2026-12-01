@@ -19,8 +19,8 @@ El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y
     Compañía: `panel`, `inventario`, `tarifas`. Siempre: `cuenta`. Selector Necesito | Tengo arriba a la derecha.
   - UI propia en `src/ui/base.tsx` (Texto, Boton, Campo, Chip, Aviso, Tarjeta, Pantalla…), colores en `src/tema.ts`.
   - Datos en `src/lib/` (catalogo, pedido, sesion, perfil, calificaciones, verificacion…). Fechas a mano (Colombia, UTC−5).
-- `supabase/migrations/` — SQL 0001 a 0014. La dueña los ejecuta en el SQL Editor de Supabase (0001 a 0013 ya
-  ejecutados; 0014, preguntas por chat, puede estar pendiente). Si falta un SQL, la app muestra «Falta ejecutar el SQL 00XX…».
+- `supabase/migrations/` — SQL 0001 a 0016. La dueña los ejecuta en el SQL Editor de Supabase (0001 a 0015 ya
+  ejecutados; 0016, el cliente confirma y su WhatsApp, puede estar pendiente). Si falta un SQL, la app muestra «Falta ejecutar el SQL 00XX…».
 
 ## Comandos (Windows)
 - PowerShell bloquea `npm.ps1`: usar `npm.cmd` / `npx.cmd`. En Bash: `export PATH="/c/Program Files/nodejs:$PATH"`.
@@ -31,6 +31,16 @@ El modelo completo (pagos, depósitos) está guardado en la rama `modelo-full` y
   configuración `enrenta-movil-web`. Las rutas tipadas nuevas aparecen cuando el servidor está corriendo.
 
 ## Detalles que ya se decidieron
+- Seguimiento de cada renta en 4 pasos (app, SQL 0015): «Rentar» en el rider solo crea la solicitud (no abre WhatsApp).
+  Panel TENGO: Solicitudes (aceptar → abre WhatsApp al cliente con el rider, o rechazar) → Negociación («Renta confirmada»
+  aparta el equipo, o «No se concretó») → Rentado (hasta marcar «Volvió sin novedades»/«Con novedad»; si ya debía volver,
+  sigue ocupando el equipo) → Reseñas (calificar al cliente). Estados: pendiente → aceptada → confirmada → completada
+  (o rechazada / no_concretada / cancelada). Gráfico en `componentes/flujo-renta.tsx`, acciones en `lib/flujo.ts`.
+  Bot de recordatorios por WhatsApp: `supabase/functions/recordatorio-whatsapp` (necesita Meta WhatsApp Business; ver LEEME).
+  El cliente también responde «¿Se concretó?» en Mis solicitudes (SQL 0016, `cliente_confirmar`): «Sí» solo avisa a la
+  compañía; «No» cierra como no_concretada. Su WhatsApp (perfiles.telefono) se pide al rentar si falta, en Mis solicitudes
+  y en el perfil (`componentes/mi-whatsapp.tsx`); el SQL 0016 lo copia del registro al perfil.
+  La web todavía usa el flujo viejo (`responder_reserva` sigue sirviendo y acepta «aceptada»).
 - Entrada en la app: correo + contraseña (registro con nombre, celular, correo y contraseña; Supabase confirma
   por correo). La web entra igual: correo + contraseña, registro completo y el correo solo confirma la cuenta.
 - La ubicación de cada compañía (pin en Tarifas) es la misma del mapa de Buscar equipos y Explorar.

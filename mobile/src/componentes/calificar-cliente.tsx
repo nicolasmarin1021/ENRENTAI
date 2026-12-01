@@ -10,8 +10,9 @@ import { color, radio } from "@/tema";
 
 // La compañía califica a quien le rentó (después de la entrega) y, si algo pasó con el equipo,
 // deja un reporte con el motivo. Lo ven el cliente (que puede responder) y las compañías a las
-// que ese cliente les pida equipo.
-export function CalificarCliente({ reservaId, nombre, onListo }: { reservaId: string; nombre: string; onListo: () => void }) {
+// que ese cliente les pida equipo. conNovedad: llega desde «Hubo una novedad» (Panel → Rentado)
+// y abre el formulario listo para contar qué pasó con el equipo.
+export function CalificarCliente({ reservaId, nombre, conNovedad = false, onListo }: { reservaId: string; nombre: string; conNovedad?: boolean; onListo: () => void }) {
   const [inicial, setInicial] = useState<Calificacion | null | undefined>(undefined); // undefined = cargando
   const [abierto, setAbierto] = useState(false);
   const [estrellas, setEstrellas] = useState(0);
@@ -25,12 +26,17 @@ export function CalificarCliente({ reservaId, nombre, onListo }: { reservaId: st
   useEffect(() => {
     let vivo = true;
     void miCalificacionDe(reservaId).then((c) => {
-      if (vivo) setInicial(c);
+      if (!vivo) return;
+      setInicial(c);
+      if (conNovedad && !c) {
+        setHubo("problema");
+        setAbierto(true);
+      }
     });
     return () => {
       vivo = false;
     };
-  }, [reservaId]);
+  }, [reservaId, conNovedad]);
 
   function abrir(conProblema: boolean) {
     setEstrellas(inicial?.estrellas ?? 0);

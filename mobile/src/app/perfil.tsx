@@ -7,6 +7,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { MisCalificaciones } from "@/componentes/calificar-cliente";
 import { Avatar, TarjetaPerfil } from "@/componentes/perfil-cliente";
+import { MiWhatsApp } from "@/componentes/mi-whatsapp";
 import { prepararFoto } from "@/lib/fotos";
 import { completitud, leerMiPerfil, MAX_DESCRIPCION, OCUPACIONES, type PerfilCliente } from "@/lib/perfil";
 import { useSesion } from "@/lib/sesion";
@@ -200,6 +201,9 @@ export default function Perfil() {
             <Boton titulo="Elegir de la galería" tipo="suave" chico icono={<Icono n="foto" tam={17} tinta={color.acento} />} deshabilitado={subiendo} onPress={() => elegirFoto("galeria")} />
           </View>
         </Tarjeta>
+
+        {/* Su WhatsApp: ahí le escriben las compañías que aceptan sus solicitudes (se guarda aparte). */}
+        <MiWhatsApp motivo="Las compañías que acepten tus solicitudes te escriben a este número." />
 
         <Tarjeta>
           <Campo

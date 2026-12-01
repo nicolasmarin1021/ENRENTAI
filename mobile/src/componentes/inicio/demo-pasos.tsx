@@ -16,8 +16,8 @@ const DURACION = 6500;
 const PASOS = [
   { titulo: "Arma tu rider", texto: "Busca por marca, modelo o tipo de equipo y elige cuántos necesitas, las fechas y el lugar." },
   { titulo: "Mira quién lo tiene libre", texto: "El mapa te muestra las compañías con unidades libres en tus fechas y qué referencia tienen." },
-  { titulo: "Cotiza por WhatsApp", texto: "Con un toque se abre WhatsApp con tu rider, fechas y lugar ya escritos." },
-  { titulo: "Queda apartado", texto: "Cuando la compañía marca tu solicitud como rentada, el equipo queda reservado para ti." },
+  { titulo: "Envía tu solicitud", texto: "Con un toque le llega tu rider a la compañía. Si la acepta, te escribe por WhatsApp con todo el resumen." },
+  { titulo: "Queda apartado", texto: "Cuando la compañía confirma la renta, el equipo queda reservado para ti." },
 ];
 
 // Segundos de la escena → punto del avance (0 a 1).
